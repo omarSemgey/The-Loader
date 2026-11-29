@@ -1,0 +1,19 @@
+/vendor/
+/result
+/result-*
+
+
+/The-Loader
+/release/
+
+# Local database
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/

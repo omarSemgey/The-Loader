@@ -1,0 +1,85 @@
+package downloadmanager
+
+import (
+	"log/slog"
+	"sync"
+	"sync/atomic"
+
+	"github.com/omarSemgey/The-Loader/configmanager"
+	"github.com/omarSemgey/The-Loader/database"
+	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/monitor"
+)
+
+
+type Manager struct {
+	db            *database.Store
+	configManager *configmanager.ConfigManager
+	downloader    *downloader.Downloader
+	monitor       *monitor.Monitor
+	events chan DownloadEvent
+	shuttingDown atomic.Bool
+	fileConflicts chan FileConflictRequest
+	shutdownOnce sync.Once
+}
+
+func NewManager() (*Manager, error) {
+
+	db, err := initDB()
+
+	if err != nil {
+		return nil, err
+	}
+
+	configManager, err := configmanager.NewConfigManager(db)
+
+	if err != nil {
+		return nil, err
+	}
+
+	downloadConfig, monitorConfig, err := initConfigs(configManager)
+
+	if err != nil {
+		return nil, err
+	}
+
+	downloadMonitor := monitor.NewMonitor(monitorConfig)
+
+	downloader := downloader.NewDownloader(db, downloadMonitor, downloadConfig)
+
+	manager := &Manager{
+		db:            db,
+		configManager: configManager,
+		downloader:    downloader,
+		monitor:       downloadMonitor,
+		events:        make(chan DownloadEvent, 128),
+		fileConflicts: make(chan FileConflictRequest),
+
+	}
+
+	downloader.SetDownloadFinishedCallback(manager.handleDownloadFinished)
+	downloader.SetFileConflictHandler(manager.handleFileConflict)
+	manager.initSpeedLimits()
+	err = manager.InitProgress()
+
+	if err != nil {
+		return nil, err
+	}
+
+	err = manager.ResumeInterruptedDownloads()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return manager, nil
+}
+
+func logFailure(action string, err error, details ...any) error {
+	if err != nil {
+		arguments := append([]any{"action", action, "error", err}, details...)
+		slog.Error("An action from the window failed.", arguments...)
+	}
+
+	return err
+}

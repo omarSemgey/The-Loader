@@ -1,0 +1,22 @@
+
+{
+    "manifest_version": 2,
+    "name": "The-Loader",
+    "version": "0.1",
+    "description": "Send browser downloads to The-Loader",
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "the-loader@example.local"
+        }
+    },
+    "permissions": [
+        "downloads",
+        "nativeMessaging",
+        "cookies",
+        "webRequest",
+        "<all_urls>"
+    ],
+    "background": {
+        "scripts": ["background.js"]
+    }
+}

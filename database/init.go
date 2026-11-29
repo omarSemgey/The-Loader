@@ -1,0 +1,86 @@
+
+package database
+
+import (
+	"database/sql"
+	"fmt"
+	"net/url"
+
+	_ "modernc.org/sqlite"
+)
+
+type Store struct {
+	db *sql.DB
+}
+
+func New(db *sql.DB) *Store {
+	return &Store{db: db}
+}
+
+func InitDB(databasePath string) (*sql.DB, error) {
+	dsn := (&url.URL{
+		Scheme:   "file",
+		Path:     databasePath,
+		RawQuery: "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)",
+	}).String()
+
+	db, err := sql.Open("sqlite", dsn)
+    
+	if err != nil {
+		return nil, fmt.Errorf("open database: %w", err)
+	}
+
+    err = db.Ping(); 
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("ping database: %w", err)
+	}
+
+	_, err = db.Exec(`
+		CREATE TABLE IF NOT EXISTS downloads (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			url TEXT NOT NULL,
+			state TEXT NOT NULL CHECK (state IN ('downloading', 'paused', 'completed', 'queued', 'failed')),
+			file_path TEXT NOT NULL,
+			total_file_size INTEGER NOT NULL,
+			range_supported BOOL NOT NULL,
+			chunk_size INTEGER NOT NULL,
+			checksum TEXT NOT NULL DEFAULT '',
+			etag TEXT NOT NULL DEFAULT '',
+			last_modified TEXT NOT NULL DEFAULT '',
+			requires_credentials BOOLEAN NOT NULL DEFAULT FALSE,
+			referrer TEXT NOT NULL DEFAULT '',
+			user_agent TEXT NOT NULL DEFAULT '',
+			headers TEXT NOT NULL DEFAULT '{}'
+		);
+
+		CREATE TABLE IF NOT EXISTS download_parts (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			download_id INTEGER NOT NULL,
+			start_offset INTEGER NOT NULL,
+			end_offset INTEGER NOT NULL,
+			current_offset INTEGER NOT NULL,
+			FOREIGN KEY (download_id) REFERENCES downloads(id),
+			UNIQUE(download_id, start_offset)
+		);
+
+		CREATE TABLE IF NOT EXISTS config (
+			key TEXT PRIMARY KEY NOT NULL,
+			value TEXT NOT NULL
+		);
+
+		CREATE TABLE IF NOT EXISTS speed_profiles (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+			max_download_speed INTEGER NOT NULL,
+			selected BOOLEAN NOT NULL DEFAULT FALSE
+		);
+	`)
+
+	if err != nil {
+		db.Close()
+		return nil, fmt.Errorf("create tables: %w", err)
+	}
+
+	return db, nil
+}

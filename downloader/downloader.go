@@ -1,0 +1,68 @@
+package downloader
+
+import (
+	"net/http"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+
+	"github.com/omarSemgey/The-Loader/database"
+	"github.com/omarSemgey/The-Loader/monitor"
+)
+
+type DownloaderConfig struct {
+	DownloadDirectory string
+
+	MaxConnections         int
+	MaxConcurrentDownloads int
+	ResponseHeaderTimeout  time.Duration
+	LimiterBurst           int
+
+	InitialChunkSize int64
+	MinChunkSize     int64
+	MaxChunkSize     int64
+
+	ProgressCheckpointSize int64
+
+	HighLatencyThreshold time.Duration
+	LowLatencyThreshold  time.Duration
+
+	MetadataRetry RetryPolicy
+	ChunkRetry    RetryPolicy
+}
+
+type Downloader struct {
+	db                 *database.Store
+	client             *http.Client
+	activeDownloads    map[int64]activeDownload
+	activeDownloadsMu  sync.Mutex
+	monitor            *monitor.Monitor
+	scheduler          *scheduler
+	speedLimiter       *rate.Limiter
+	config             DownloaderConfig
+	Credentials        *CredentialStore
+	onDownloadFinished DownloadFinishedCallback
+	workers            sync.WaitGroup
+	onFileConflict FileConflictHandler
+	ShuttingDown       bool
+}
+
+func newHTTPClient(timeout time.Duration) *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = timeout
+	return &http.Client{Transport: transport}
+}
+
+func NewDownloader(db *database.Store, downloadMonitor *monitor.Monitor, downloaderConfig DownloaderConfig) *Downloader {
+	return &Downloader{
+		db:              db,
+		client:          newHTTPClient(downloaderConfig.ResponseHeaderTimeout),
+		activeDownloads: make(map[int64]activeDownload),
+		monitor:         downloadMonitor,
+		scheduler:       newScheduler(downloaderConfig.MaxConcurrentDownloads),
+		config:          downloaderConfig,
+		speedLimiter:    rate.NewLimiter(rate.Inf, downloaderConfig.LimiterBurst),
+		Credentials:     &CredentialStore{},
+	}
+}

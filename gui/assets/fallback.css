@@ -1,0 +1,41 @@
+/*
+ * Fallback palette (lowest priority).
+ *
+ * Every named color that style.css uses is defined here, so the app still looks
+ * right when Matugen's colors.css is missing or comes from an older template.
+ * Anything defined in colors.css (or by your GTK theme) overrides these.
+ *
+ * Neutral tones are derived from window_bg/fg, so they follow whatever the base
+ * colors are. Only the hues that cannot be derived (tertiary, error) are fixed.
+ */
+
+/* Base names (GTK / libadwaita) */
+@define-color window_bg_color #141218;
+@define-color window_fg_color #e6e0e9;
+@define-color headerbar_bg_color @window_bg_color;
+@define-color headerbar_fg_color @window_fg_color;
+@define-color popover_bg_color mix(@window_bg_color, @window_fg_color, 0.10);
+@define-color popover_fg_color @window_fg_color;
+@define-color accent_color #d0bcff;
+@define-color accent_bg_color #d0bcff;
+@define-color accent_fg_color #381e72;
+
+/* Neutral surfaces and text */
+@define-color surface_container         mix(@window_bg_color, @window_fg_color, 0.07);
+@define-color surface_container_high    mix(@window_bg_color, @window_fg_color, 0.10);
+@define-color surface_container_highest mix(@window_bg_color, @window_fg_color, 0.14);
+@define-color on_surface_variant        mix(@window_fg_color, @window_bg_color, 0.30);
+@define-color outline                   mix(@window_fg_color, @window_bg_color, 0.55);
+@define-color outline_variant           mix(@window_bg_color, @window_fg_color, 0.20);
+
+/* Download states */
+@define-color primary_container         mix(@window_bg_color, @accent_bg_color, 0.30);
+@define-color on_primary_container      mix(@window_fg_color, @accent_bg_color, 0.30);
+@define-color secondary_container       @surface_container_highest;
+@define-color on_secondary_container    @window_fg_color;
+@define-color tertiary                  #8fd5a6;
+@define-color tertiary_container        mix(@window_bg_color, #8fd5a6, 0.25);
+@define-color on_tertiary_container     #c8f2d4;
+@define-color error                     #f2b8b5;
+@define-color error_container           #8c1d18;
+@define-color on_error_container        #f9dedc;

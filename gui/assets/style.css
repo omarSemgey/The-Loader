@@ -1,0 +1,480 @@
+/*
+ * The Loader: application stylesheet.
+ *
+ * Only references named colors (defined by Matugen's colors.css, with
+ * fallback.css underneath), so it re-themes live when the colors change.
+ * Surfaces follow the Material 3 tonal scale:
+ *   window < surface_container < surface_container_high < surface_container_highest
+ */
+
+/* ---------- Base ---------- */
+
+window {
+	background-color: @window_bg_color;
+	color: @window_fg_color;
+}
+
+headerbar {
+	background-color: @headerbar_bg_color;
+	color: @headerbar_fg_color;
+	box-shadow: none;
+	border-bottom: none;
+}
+
+.header-title {
+	font-size: 15px;
+	font-weight: 700;
+}
+
+.page {
+    padding: 16px 20px 20px 20px;
+}
+
+.dialog-content {
+	padding: 22px;
+}
+
+.dim-label {
+	color: @on_surface_variant;
+	opacity: 1;
+}
+
+.section-title {
+	font-size: 16px;
+	font-weight: 700;
+}
+
+.group-title {
+    padding: 0 4px;
+    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: @accent_color;
+}
+
+/* ---------- Buttons ---------- */
+
+button.primary-action,
+button.tonal-action,
+button.danger-action {
+	min-height: 0;
+	padding: 7px 18px;
+	border: none;
+	border-radius: 999px;
+	box-shadow: none;
+	font-weight: 600;
+	transition: background-color 120ms ease;
+}
+
+button.primary-action {
+	background-color: @accent_bg_color;
+	color: @accent_fg_color;
+	font-weight: 700;
+}
+
+button.primary-action:hover {
+	background-color: mix(@accent_bg_color, @accent_fg_color, 0.12);
+}
+
+button.primary-action:active {
+	background-color: mix(@accent_bg_color, @accent_fg_color, 0.22);
+}
+
+button.primary-action:disabled {
+	background-color: @surface_container_highest;
+	color: @on_surface_variant;
+}
+
+button.tonal-action {
+	background-color: @surface_container_highest;
+	color: @window_fg_color;
+}
+
+button.tonal-action:hover {
+	background-color: mix(@surface_container_highest, @window_fg_color, 0.10);
+}
+
+button.tonal-action:active {
+	background-color: mix(@surface_container_highest, @window_fg_color, 0.18);
+}
+
+button.danger-action {
+    background-color: transparent;
+    color: @error;
+    border: 1px solid alpha(@error, 0.55);
+    border-radius: 999px;
+}
+
+button.danger-action:hover {
+    background-color: alpha(@error, 0.12);
+    border-color: @error;
+}
+
+button.danger-action:active {
+    background-color: alpha(@error, 0.22);
+    border-color: @error;
+}
+
+button.tonal-action:disabled,
+button.danger-action:disabled {
+	opacity: 0.45;
+}
+
+/* Round, flat buttons that only contain an icon */
+button.icon-button {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    box-shadow: none;
+    background-color: transparent;
+    color: @on_surface_variant;
+}
+
+button.icon-button:hover {
+    background-color: alpha(@window_fg_color, 0.08);
+    color: @window_fg_color;
+}
+
+button.icon-button:active {
+    background-color: alpha(@window_fg_color, 0.16);
+}
+
+headerbar button.icon-button image {
+    -gtk-icon-size: 24px;
+}
+
+/* Speed profile switcher in the header bar */
+
+
+
+button.profile-button:hover {
+	background-color: mix(@surface_container_high, @window_fg_color, 0.10);
+}
+
+/* ---------- Inputs ---------- */
+
+.input-card {
+	padding: 8px 8px 8px 18px;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background-color: @surface_container_high;
+	transition: border-color 150ms ease;
+}
+
+.input-card:focus-within {
+	border-color: @accent_color;
+}
+
+.input-card entry {
+	min-height: 42px;
+	padding: 0 4px;
+	border: none;
+	box-shadow: none;
+	outline: none;
+	background: none;
+	color: @window_fg_color;
+	caret-color: @accent_color;
+}
+
+entry.field {
+	min-height: 34px;
+	padding: 0 12px;
+	border: 1px solid @outline_variant;
+	border-radius: 10px;
+	box-shadow: none;
+	outline: none;
+	background-color: @surface_container_high;
+	color: @window_fg_color;
+	caret-color: @accent_color;
+}
+
+entry.field:focus-within {
+	border-color: @accent_color;
+}
+
+/* ---------- Status banner ---------- */
+
+.status-banner {
+    padding: 12px 20px;
+    margin: 4px 0;
+    border-radius: 14px;
+    background-color: @secondary_container;
+    color: @on_secondary_container;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.status-banner.is-error {
+	background-color: @error_container;
+	color: @on_error_container;
+}
+
+/* ---------- Downloads ---------- */
+
+.download-list {
+	background: none;
+}
+
+.download-row {
+	padding: 0 0 10px 0;
+	border: none;
+	background: none;
+}
+
+.download-card {
+	padding: 16px;
+	border: 1px solid alpha(@outline_variant, 0.5);
+	border-radius: 18px;
+	background-color: @surface_container;
+	color: @window_fg_color;
+	transition: background-color 120ms ease;
+}
+
+.download-card:hover {
+	background-color: @surface_container_high;
+}
+
+.download-name {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.download-meta {
+	font-size: 12px;
+	color: @on_surface_variant;
+	font-feature-settings: "tnum";
+}
+
+.state-chip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background-color: @surface_container_highest;
+    color: @on_surface_variant;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.download-progress {
+    margin-bottom: 4px;
+}
+
+.download-progress > trough {
+	min-height: 6px;
+	border: none;
+	border-radius: 999px;
+	background-color: @surface_container_highest;
+}
+
+.download-progress > trough > progress {
+	min-height: 6px;
+	border: none;
+	border-radius: 999px;
+	background-color: @outline;
+}
+
+/* One block per state: chip + bar colors. Unknown states keep the neutral look above. */
+.download-card.state-downloading .state-chip {
+	background-color: @primary_container;
+	color: @on_primary_container;
+}
+
+.download-card.state-downloading .download-progress > trough > progress {
+	background-color: @accent_bg_color;
+}
+
+.download-card.state-paused .state-chip {
+	background-color: @secondary_container;
+	color: @on_secondary_container;
+}
+
+.download-card.state-completed .state-chip {
+	background-color: @tertiary_container;
+	color: @on_tertiary_container;
+}
+
+.download-card.state-completed .download-progress > trough > progress {
+	background-color: @tertiary;
+}
+
+.download-card.state-failed .state-chip {
+	background-color: @error_container;
+	color: @on_error_container;
+}
+
+.download-card.state-failed .download-progress > trough > progress {
+	background-color: @error;
+}
+
+/* ---------- Empty state ---------- */
+
+.empty-state {
+	padding: 48px 16px;
+	color: @on_surface_variant;
+}
+
+.empty-state image {
+	opacity: 0.55;
+}
+
+.empty-title {
+	font-size: 16px;
+	font-weight: 700;
+	color: @window_fg_color;
+}
+
+/* ---------- Popovers and menus ---------- */
+
+popover > contents {
+	padding: 6px;
+	border: 1px solid @outline_variant;
+	border-radius: 16px;
+	background-color: @popover_bg_color;
+	color: @popover_fg_color;
+	box-shadow: 0 8px 24px alpha(black, 0.35);
+}
+
+popover > arrow {
+	border: 1px solid @outline_variant;
+	background-color: @popover_bg_color;
+}
+
+popover separator {
+	margin: 4px 6px;
+	background-color: @outline_variant;
+}
+
+.menu-empty {
+	padding: 8px 12px;
+}
+
+button.menu-item {
+	min-height: 0;
+	padding: 8px 12px;
+	border: none;
+	border-radius: 10px;
+	box-shadow: none;
+	background-color: transparent;
+	color: @popover_fg_color;
+	font-weight: 500;
+}
+
+button.menu-item:hover {
+	background-color: alpha(@popover_fg_color, 0.08);
+}
+
+button.menu-item:active {
+	background-color: alpha(@popover_fg_color, 0.16);
+}
+
+button.menu-item.destructive {
+    color: @error;
+    border: 1px solid alpha(@error, 0.35);
+    border-radius: 10px;
+}
+
+button.menu-item.destructive:hover {
+    background-color: alpha(@error, 0.12);
+    border-color: alpha(@error, 0.75);
+}
+
+/* ---------- Settings ---------- */
+
+.settings-group {
+	border: 1px solid alpha(@outline_variant, 0.5);
+	border-radius: 16px;
+	background-color: @surface_container;
+}
+
+.settings-row {
+	padding: 12px 16px;
+	border-top: 1px solid alpha(@outline_variant, 0.5);
+}
+
+.settings-row:first-child {
+	border-top: none;
+}
+
+.setting-name {
+	font-weight: 600;
+}
+
+.setting-desc {
+	font-size: 12px;
+	color: @on_surface_variant;
+}
+
+/* ---------- Scrollbars ---------- */
+
+scrollbar slider {
+	min-width: 6px;
+	min-height: 6px;
+	border-radius: 999px;
+	background-color: alpha(@window_fg_color, 0.25);
+}
+
+scrollbar slider:hover {
+	background-color: alpha(@window_fg_color, 0.4);
+}
+
+.profile-list {
+    margin-top: 12px;
+}
+
+/* ---------- Header ---------- */
+
+headerbar {
+    min-height: 64px;
+    padding: 0 16px;
+    background-color: @headerbar_bg_color;
+    color: @headerbar_fg_color;
+    box-shadow: none;
+    border-bottom: 1px solid alpha(@outline_variant, 0.5);
+}
+
+headerbar > box {
+    margin: 0;
+}
+
+.header-title {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+headerbar button.icon-button {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+}
+
+headerbar button.icon-button image {
+    -gtk-icon-size: 18px;
+}
+
+button.profile-button {
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 999px;
+    box-shadow: none;
+    background-color: @surface_container_high;
+    color: @window_fg_color;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+button.profile-button:hover {
+    background-color: mix(@surface_container_high, @window_fg_color, 0.10);
+}
+
+headerbar {
+    min-height: 64px;
+    padding: 6px 16px 0 16px;
+    background-color: @headerbar_bg_color;
+    color: @headerbar_fg_color;
+    box-shadow: none;
+    border-bottom: 1px solid alpha(@outline_variant, 0.5);
+}

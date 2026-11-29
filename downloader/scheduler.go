@@ -1,0 +1,88 @@
+package downloader
+
+import (
+	"context"
+	"log/slog"
+	"runtime/debug"
+
+	"golang.org/x/sync/semaphore"
+)
+
+type scheduler struct {
+	semaphore *semaphore.Weighted
+}
+
+func newScheduler(maxConcurrentDownloads int) *scheduler {
+	return &scheduler{
+		semaphore: semaphore.NewWeighted(int64(maxConcurrentDownloads)),
+	}
+}
+
+func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
+	ctx, cancel := context.WithCancel(context.Background())
+
+	d.activeDownloadsMu.Lock()
+
+	if d.ShuttingDown {
+		d.activeDownloadsMu.Unlock()
+		cancel()
+		return
+	}
+
+	d.workers.Add(1)
+
+	d.activeDownloads[downloadID] = activeDownload{
+		ctx:    ctx,
+		cancel: cancel,
+	}
+
+	d.activeDownloadsMu.Unlock()
+
+	go func() {
+		defer func() {
+			d.workers.Done()
+			d.activeDownloadsMu.Lock()
+			delete(d.activeDownloads, downloadID)
+			d.activeDownloadsMu.Unlock()
+
+			cancel()
+		}()
+
+		defer func() {
+			recovered := recover()
+
+			if recovered != nil {
+				slog.Error("download panicked", "id", downloadID, "panic", recovered, "stack", string(debug.Stack()))
+
+				failErr := d.db.SetDownloadFailed(downloadID)
+
+				if failErr != nil {
+					slog.Error("mark panicked download as failed", "id", downloadID, "err", failErr)
+				} else {
+					d.notifyDownloadFinished(downloadID, false)
+				}
+			}
+		}()
+
+		err := d.scheduler.semaphore.Acquire(ctx, 1)
+
+		if err != nil {
+			return
+		}
+
+		defer d.scheduler.semaphore.Release(1)
+
+		err = d.db.SetDownloadDownloading(downloadID)
+
+		if err != nil {
+			slog.Error("mark download as downloading", "id", downloadID, "err", err)
+			return
+		}
+
+		err = d.runDownload(ctx, downloadID, newDownload)
+
+		if err != nil {
+			slog.Error("download failed", "id", downloadID, "err", err)
+		}
+	}()
+}
