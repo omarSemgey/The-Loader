@@ -13,16 +13,9 @@
         pname = "the-loader";
         version = "0.1.0";
 
-        src = pkgs.lib.cleanSourceWith {
-          src = ./.;
-          filter = path: type:
-            let
-              baseName = builtins.baseNameOf path;
-            in
-              baseName == "vendor" || pkgs.lib.cleanSourceFilter path type;
-        };
-
-        vendorHash = null;
+        src = ./.;
+        
+        vendorHash = "sha256-+B8PPU8oJHZGGlF5O6DwifwGcGfFcDwHIYmRkhYMtbE=";
 
         nativeBuildInputs = [
           pkgs.pkg-config
