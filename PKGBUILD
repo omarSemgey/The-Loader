@@ -1,29 +1,33 @@
 # Maintainer: Omar Semgey omar.semgey@gmail.com
-
-pkgname=the-loader
-pkgver=0.1.0
+pkgname=the-loader-git
+pkgver=r0.0000000 # set automatically by pkgver()
 pkgrel=1
 pkgdesc='A desktop download manager'
 arch=('x86_64')
 url='https://github.com/omarSemgey/The-Loader'
-license=('MIT') 
+license=('custom')
 depends=('gtk4' 'xdg-utils')
-makedepends=('go' 'pkgconf' 'gobject-introspection')
+makedepends=('git' 'go' 'pkgconf' 'gobject-introspection')
 optdepends=('gnome-keyring: stores cookies/auth headers of downloads (any Secret Service provider works)')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+provides=('the-loader')
+conflicts=('the-loader')
+source=("$pkgname::git+$url.git")
 sha256sums=('SKIP')
 
-_srcdir="The-Loader-$pkgver"
+pkgver() {
+  cd "$pkgname"
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
 
 prepare() {
-  cd "$_srcdir"
+  cd "$pkgname"
   export GOPATH="$srcdir/gopath"
   export GOFLAGS='-modcacherw'
   go mod download
 }
 
 build() {
-  cd "$_srcdir"
+  cd "$pkgname"
   export GOPATH="$srcdir/gopath"
   export CGO_ENABLED=1
   export CGO_CPPFLAGS="${CPPFLAGS}"
@@ -37,13 +41,12 @@ build() {
 }
 
 package() {
-  cd "$_srcdir"
+  cd "$pkgname"
 
   install -Dm755 build/the-loader build/the-loader-native-host -t "$pkgdir/usr/bin/"
 
   install -Dm644 app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/the-loader.png"
   install -Dm644 browser/extension/the-loader.xpi browser/extension/manifest.json -t "$pkgdir/usr/share/the-loader/"
-  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
 
   install -Dm644 /dev/stdin "$pkgdir/usr/lib/mozilla/native-messaging-hosts/the_loader.json" <<EOF
 {
