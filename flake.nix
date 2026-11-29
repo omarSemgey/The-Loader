@@ -2,14 +2,23 @@
 {
   description = "The Loader";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+  };
 
-  outputs = { self, nixpkgs }:
+  outputs = { self, nixpkgs, nixpkgs-unstable }:
+
+  unstable = import nixpkgs-unstable {
+    inherit system;
+  };
+
+  pkgs = import nixpkgs { inherit system; };
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
 
-      the-loader = pkgs.buildGoModule {
+      the-loader = unstable.buildGoModule {
         pname = "the-loader";
         version = "0.1.0";
 
