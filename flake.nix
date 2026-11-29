@@ -102,23 +102,25 @@
         the-loader = the-loader;
       };
 
-      devShells.${system}.default = pkgs.mkShell {
-        packages = with pkgs; [
-          go
-          pkg-config
-          libGL
-          wayland
-          wayland-protocols
-          libxkbcommon
-          xorg.libX11
-          xorg.libXcursor
-          xorg.libXi
-          xorg.libXinerama
-          xorg.libXrandr
-          xorg.libXxf86vm
-          gtk4
-          gobject-introspection
-        ];
-      };
+    devShells.${system}.default = pkgs.mkShell {
+      packages = with pkgs; [
+        go
+        pkg-config
+        libGL
+        wayland
+        wayland-protocols
+        libxkbcommon
+
+        libx11
+        libxcursor
+        libxi
+        libxinerama
+        libxrandr
+        libxxf86vm
+
+        gtk4
+        gobject-introspection
+      ];
+    };
     };
 }
