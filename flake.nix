@@ -8,31 +8,27 @@
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable }:
-
-  unstable = import nixpkgs-unstable {
-    inherit system;
-  };
-
-  pkgs = import nixpkgs { inherit system; };
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; };
+
+      unstable = import nixpkgs-unstable {
+        inherit system;
+      };
 
       the-loader = unstable.buildGoModule {
         pname = "the-loader";
         version = "0.1.0";
 
         src = ./.;
-        
         vendorHash = "sha256-+B8PPU8oJHZGGlF5O6DwifwGcGfFcDwHIYmRkhYMtbE=";
 
         nativeBuildInputs = [
-          pkgs.pkg-config
+          unstable.pkg-config
         ];
 
         buildInputs = [
-          pkgs.gtk4
-          pkgs.gobject-introspection
+          unstable.gtk4
+          unstable.gobject-introspection
         ];
 
         buildPhase = ''
@@ -72,13 +68,13 @@
 
           cat > $out/lib/mozilla/native-messaging-hosts/the_loader.json <<EOF
           {
-              "name": "the_loader",
-              "description": "The-Loader native messaging host",
-              "path": "$out/bin/the-loader-native-host",
-              "type": "stdio",
-              "allowed_extensions": [
-                  "the-loader@example.local"
-              ]
+            "name": "the_loader",
+            "description": "The-Loader native messaging host",
+            "path": "$out/bin/the-loader-native-host",
+            "type": "stdio",
+            "allowed_extensions": [
+              "the-loader@example.local"
+            ]
           }
           EOF
 
@@ -111,25 +107,25 @@
         the-loader = the-loader;
       };
 
-    devShells.${system}.default = pkgs.mkShell {
-      packages = with pkgs; [
-        go
-        pkg-config
-        libGL
-        wayland
-        wayland-protocols
-        libxkbcommon
+      devShells.${system}.default = unstable.mkShell {
+        packages = with unstable; [
+          go
+          pkg-config
+          libGL
+          wayland
+          wayland-protocols
+          libxkbcommon
 
-        libx11
-        libxcursor
-        libxi
-        libxinerama
-        libxrandr
-        libxxf86vm
+          libx11
+          libxcursor
+          libxi
+          libxinerama
+          libxrandr
+          libxxf86vm
 
-        gtk4
-        gobject-introspection
-      ];
-    };
+          gtk4
+          gobject-introspection
+        ];
+      };
     };
 }
