@@ -416,28 +416,11 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 	
 	expected := end - start + 1
 
-	written, err := io.CopyN(writer, monitorReader, expected)
+	_, copyErr := io.CopyN(writer, monitorReader, expected)
 
-	if err != nil {
-		return written, err
-	}
+	position, saveErr := writer.checkpoint()
 
-	err = file.Sync();
-
-	if err != nil {
-        return writer.lastCheckpoint, fmt.Errorf("sync download file: %w", err)
-    }
-
-	if writer.offset != writer.lastCheckpoint {
-		err := d.db.UpdateDownloadPart(partID, writer.offset);
-        if err != nil {
-            return writer.lastCheckpoint, fmt.Errorf("save download progress: %w", err)
-        }
-
-        writer.lastCheckpoint = writer.offset
-    }
-
-	return writer.lastCheckpoint, nil
+	return position, errors.Join(copyErr, saveErr)
 }
 
 func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newDownload bool) error {
@@ -534,23 +517,38 @@ func (d *Downloader) calculateChunkSize(partSize int64, initialResponseTime time
 }
 
 func (w *checkpointWriter) Write(p []byte) (int, error) {
-    n, err := w.destination.Write(p)
-    w.offset += int64(n)
+	n, err := w.destination.Write(p)
+	w.offset += int64(n)
+ 
+	if err != nil {
+		return n, err
+	}
+ 
+	if w.offset - w.lastCheckpoint >= w.checkpointSize {
+		_, err = w.checkpoint()
+	}
+ 
+	return n, err
+}
+ 
+func (w *checkpointWriter) checkpoint() (int64, error) {
+	if w.offset == w.lastCheckpoint {
+		return w.lastCheckpoint, nil
+	}
+ 
+	err := w.file.Sync()
 
-    if w.offset-w.lastCheckpoint >= w.checkpointSize {
-		err := w.file.Sync(); 
-        if err != nil {
-            return n, fmt.Errorf("sync download file: %w", err)
-        }
+	if err != nil {
+		return w.lastCheckpoint, fmt.Errorf("sync download file: %w", err)
+	}
+ 
+	err = w.db.UpdateDownloadPart(w.partID, w.offset)
 
-		err = w.db.UpdateDownloadPart(w.partID, w.offset); 
-
-        if err != nil {
-            return n, fmt.Errorf("save download progress: %w", err)
-        }
-
-        w.lastCheckpoint = w.offset
-    }
-
-    return n, err
+	if err != nil {
+		return w.lastCheckpoint, fmt.Errorf("save download progress: %w", err)
+	}
+ 
+	w.lastCheckpoint = w.offset
+ 
+	return w.lastCheckpoint, nil
 }

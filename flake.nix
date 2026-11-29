@@ -13,9 +13,16 @@
         pname = "the-loader";
         version = "0.1.0";
 
-        src = ./.;
+        src = pkgs.lib.cleanSourceWith {
+          src = ./.;
+          filter = path: type:
+            let
+              baseName = builtins.baseNameOf path;
+            in
+              baseName == "vendor" || pkgs.lib.cleanSourceFilter path type;
+        };
 
-        vendorHash = pkgs.lib.fakeHash;
+        vendorHash = null;
 
         nativeBuildInputs = [
           pkgs.pkg-config
@@ -44,6 +51,7 @@
           mkdir -p $out/share/applications
           mkdir -p $out/share/icons/hicolor/512x512/apps
           mkdir -p $out/share/the-loader
+          mkdir -p $out/lib/mozilla/native-messaging-hosts
 
           install -m755 the-loader $out/bin/the-loader
           install -m755 the-loader-native-host $out/bin/the-loader-native-host
@@ -60,13 +68,25 @@
           install -m644 ${./browser/extension/manifest.json} \
             $out/share/the-loader/manifest.json
 
+          cat > $out/lib/mozilla/native-messaging-hosts/the_loader.json <<EOF
+          {
+              "name": "the_loader",
+              "description": "The-Loader native messaging host",
+              "path": "$out/bin/the-loader-native-host",
+              "type": "stdio",
+              "allowed_extensions": [
+                  "the-loader@example.local"
+              ]
+          }
+          EOF
+
           cat > $out/share/applications/the-loader.desktop <<EOF
           [Desktop Entry]
           Type=Application
           Name=The Loader
           Comment=Download manager
           Exec=$out/bin/the-loader
-          Icon=the-loader
+          Icon=$out/share/icons/hicolor/512x512/apps/the-loader.png
           Terminal=false
           Categories=Network;FileTransfer;
           StartupNotify=true

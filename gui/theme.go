@@ -62,7 +62,7 @@ func watchMatugenColors(display *gdk.Display) {
 	colorsPath := filepath.Join(gtkConfigDir, "colors.css")
 
 	provider := gtk.NewCSSProvider()
-	gtk.StyleContextAddProviderForDisplay(display, provider, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+	gtk.StyleContextAddProviderForDisplay(display, provider, gtk.STYLE_PROVIDER_PRIORITY_USER+1)
 
 	// A missing file leaves the provider empty, so the fallback palette stays in effect.
 	reload := func() {

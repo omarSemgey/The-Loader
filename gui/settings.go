@@ -1,6 +1,9 @@
+
 package gui
 
 import (
+	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +18,10 @@ type settingSpec struct {
 	title string
 	desc  string
 	value string
-	wide  bool // wider entry, for long values such as paths
+	wide  bool
+
+	unit  string
+	scale float64
 }
 
 type settingsGroup struct {
@@ -23,7 +29,17 @@ type settingsGroup struct {
 	settings []settingSpec
 }
 
-// newSettingsPage builds the page from the current config. It is rebuilt each time it is opened.
+const (
+	unitNone    = ""
+	unitSeconds = "seconds"
+	unitKiB     = "KiB"
+
+	secondsToMilliseconds = 1000.0
+	kibibytesToBytes      = 1024.0
+)
+
+// newSettingsPage builds the page from the current config.
+// It is rebuilt each time it is opened.
 func newSettingsPage(h *handlers, status *statusBar) *gtk.Box {
 	config := h.getConfig()
 
@@ -48,42 +64,212 @@ func newSettingsPage(h *handlers, status *statusBar) *gtk.Box {
 }
 
 func settingsGroups(c configmanager.Config) []settingsGroup {
-	ms := func(d time.Duration) string { return strconv.FormatInt(d.Milliseconds(), 10) }
-	i64 := func(n int64) string { return strconv.FormatInt(n, 10) }
+	seconds := func(d time.Duration) string {
+		return strconv.FormatFloat(d.Seconds(), 'f', -1, 64)
+	}
+
+	kib := func(n int64) string {
+		return strconv.FormatFloat(float64(n)/kibibytesToBytes, 'f', -1, 64)
+	}
 
 	return []settingsGroup{
-		{"General", []settingSpec{
-			{"download_directory", "Download directory", "Directory where downloaded files are stored.", c.DownloadDirectory, true},
-		}},
-		{"Connections", []settingSpec{
-			{"max_connections", "Maximum connections", "Maximum number of connections used for a single download.", strconv.Itoa(c.MaxConnections), false},
-			{"max_concurrent_downloads", "Maximum concurrent downloads", "Maximum number of downloads running at the same time.", strconv.Itoa(c.MaxConcurrentDownloads), false},
-			{"response_header_timeout", "Response header timeout", "Maximum time to wait for response headers, in seconds.", strconv.FormatInt(int64(c.ResponseHeaderTimeout.Seconds()), 10), false},
-			{"limiter_burst", "Limiter burst", "Token bucket burst capacity, in bytes.", strconv.Itoa(c.LimiterBurst), false},
-		}},
-		{"Chunking", []settingSpec{
-			{"initial_chunk_size", "Initial chunk size", "Initial download chunk size, in bytes.", i64(c.InitialChunkSize), false},
-			{"min_chunk_size", "Minimum chunk size", "Minimum allowed chunk size, in bytes.", i64(c.MinChunkSize), false},
-			{"max_chunk_size", "Maximum chunk size", "Maximum allowed chunk size, in bytes.", i64(c.MaxChunkSize), false},
-			{"progress_checkpoint_size", "Progress checkpoint size", "How many bytes are downloaded before progress is saved to disk. Used for ranged downloads.", i64(c.ProgressCheckpointSize), false},
-			{"high_latency_threshold", "High latency threshold", "Latency above which chunk size adjustment treats the connection as slow, in milliseconds.", ms(c.HighLatencyThreshold), false},
-			{"low_latency_threshold", "Low latency threshold", "Latency below which chunk size adjustment treats the connection as fast, in milliseconds.", ms(c.LowLatencyThreshold), false},
-		}},
-		{"Metadata retries", []settingSpec{
-			{"metadata_max_attempts", "Maximum attempts", "Maximum number of attempts to retrieve download metadata.", strconv.Itoa(c.MetadataMaxAttempts), false},
-			{"metadata_retry_base_delay", "Base retry delay", "Initial delay between metadata retries, in milliseconds.", ms(c.MetadataRetryBaseDelay), false},
-			{"metadata_retry_max_delay", "Maximum retry delay", "Maximum delay between metadata retries, in milliseconds.", ms(c.MetadataRetryMaxDelay), false},
-		}},
-		{"Chunk retries", []settingSpec{
-			{"chunk_max_attempts", "Maximum attempts", "Maximum number of attempts to download a chunk.", strconv.Itoa(c.ChunkMaxAttempts), false},
-			{"chunk_retry_base_delay", "Base retry delay", "Initial delay between chunk retries, in milliseconds.", ms(c.ChunkRetryBaseDelay), false},
-			{"chunk_retry_max_delay", "Maximum retry delay", "Maximum delay between chunk retries, in milliseconds.", ms(c.ChunkRetryMaxDelay), false},
-		}},
-		{"Monitoring", []settingSpec{
-			{"monitor_interval", "Monitor interval", "How often download speeds and statistics are updated, in milliseconds.", ms(c.MonitorInterval), false},
-			{"speed_smoothing_alpha", "Speed smoothing alpha", "Speed smoothing factor between 0 and 1.", strconv.FormatFloat(c.SpeedSmoothingAlpha, 'f', -1, 64), false},
-		}},
+		{
+			title: "General",
+			settings: []settingSpec{
+				{
+					key:   "download_directory",
+					title: "Download directory",
+					desc:  "Directory where downloaded files are stored.",
+					value: c.DownloadDirectory,
+					wide:  true,
+				},
+			},
+		},
+		{
+			title: "Connections",
+			settings: []settingSpec{
+				{
+					key:   "max_connections",
+					title: "Maximum connections",
+					desc:  "Maximum number of connections used for a single download.",
+					value: strconv.Itoa(c.MaxConnections),
+				},
+				{
+					key:   "max_concurrent_downloads",
+					title: "Maximum concurrent downloads",
+					desc:  "Maximum number of downloads running at the same time.",
+					value: strconv.Itoa(c.MaxConcurrentDownloads),
+				},
+				{
+					key:   "response_header_timeout",
+					title: "Response header timeout",
+					desc:  "Maximum time to wait for response headers, in seconds.",
+					value: seconds(c.ResponseHeaderTimeout),
+				},
+				{
+					key:   "limiter_burst",
+					title: "Limiter burst",
+					desc:  "Token bucket burst capacity, in KiB.",
+					value: strconv.FormatFloat(float64(c.LimiterBurst)/kibibytesToBytes, 'f', -1, 64),
+					unit:  unitKiB,
+					scale: kibibytesToBytes,
+				},
+			},
+		},
+		{
+			title: "Chunking",
+			settings: []settingSpec{
+				{
+					key:   "initial_chunk_size",
+					title: "Initial chunk size",
+					desc:  "Initial download chunk size, in KiB.",
+					value: kib(c.InitialChunkSize),
+					unit:  unitKiB,
+					scale: kibibytesToBytes,
+				},
+				{
+					key:   "min_chunk_size",
+					title: "Minimum chunk size",
+					desc:  "Minimum allowed chunk size, in KiB.",
+					value: kib(c.MinChunkSize),
+					unit:  unitKiB,
+					scale: kibibytesToBytes,
+				},
+				{
+					key:   "max_chunk_size",
+					title: "Maximum chunk size",
+					desc:  "Maximum allowed chunk size, in KiB.",
+					value: kib(c.MaxChunkSize),
+					unit:  unitKiB,
+					scale: kibibytesToBytes,
+				},
+				{
+					key:   "progress_checkpoint_size",
+					title: "Progress checkpoint size",
+					desc:  "How many KiB are downloaded before progress is saved to disk. Used for ranged downloads.",
+					value: kib(c.ProgressCheckpointSize),
+					unit:  unitKiB,
+					scale: kibibytesToBytes,
+				},
+				{
+					key:   "high_latency_threshold",
+					title: "High latency threshold",
+					desc:  "Latency above which chunk size adjustment treats the connection as slow, in seconds.",
+					value: seconds(c.HighLatencyThreshold),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+				{
+					key:   "low_latency_threshold",
+					title: "Low latency threshold",
+					desc:  "Latency below which chunk size adjustment treats the connection as fast, in seconds.",
+					value: seconds(c.LowLatencyThreshold),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+			},
+		},
+		{
+			title: "Metadata retries",
+			settings: []settingSpec{
+				{
+					key:   "metadata_max_attempts",
+					title: "Maximum attempts",
+					desc:  "Maximum number of attempts to retrieve download metadata.",
+					value: strconv.Itoa(c.MetadataMaxAttempts),
+				},
+				{
+					key:   "metadata_retry_base_delay",
+					title: "Base retry delay",
+					desc:  "Initial delay between metadata retries, in seconds.",
+					value: seconds(c.MetadataRetryBaseDelay),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+				{
+					key:   "metadata_retry_max_delay",
+					title: "Maximum retry delay",
+					desc:  "Maximum delay between metadata retries, in seconds.",
+					value: seconds(c.MetadataRetryMaxDelay),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+			},
+		},
+		{
+			title: "Chunk retries",
+			settings: []settingSpec{
+				{
+					key:   "chunk_max_attempts",
+					title: "Maximum attempts",
+					desc:  "Maximum number of attempts to download a chunk.",
+					value: strconv.Itoa(c.ChunkMaxAttempts),
+				},
+				{
+					key:   "chunk_retry_base_delay",
+					title: "Base retry delay",
+					desc:  "Initial delay between chunk retries, in seconds.",
+					value: seconds(c.ChunkRetryBaseDelay),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+				{
+					key:   "chunk_retry_max_delay",
+					title: "Maximum retry delay",
+					desc:  "Maximum delay between chunk retries, in seconds.",
+					value: seconds(c.ChunkRetryMaxDelay),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+			},
+		},
+		{
+			title: "Monitoring",
+			settings: []settingSpec{
+				{
+					key:   "monitor_interval",
+					title: "Monitor interval",
+					desc:  "How often download speeds and statistics are updated, in seconds.",
+					value: seconds(c.MonitorInterval),
+					unit:  unitSeconds,
+					scale: secondsToMilliseconds,
+				},
+				{
+					key:   "speed_smoothing_alpha",
+					title: "Speed smoothing alpha",
+					desc:  "Speed smoothing factor between 0 and 1.",
+					value: strconv.FormatFloat(c.SpeedSmoothingAlpha, 'f', -1, 64),
+				},
+			},
+		},
 	}
+}
+
+// convertSettingValue converts a user-facing value into the unit expected
+// by the config manager.
+func convertSettingValue(spec settingSpec, value string) (string, error) {
+	if spec.scale == 0 || spec.scale == 1 {
+		return value, nil
+	}
+
+	parsed, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		return "", fmt.Errorf("enter a valid number in %s", spec.unit)
+	}
+
+	if math.IsNaN(parsed) || math.IsInf(parsed, 0) {
+		return "", fmt.Errorf("enter a finite number in %s", spec.unit)
+	}
+
+	converted := parsed * spec.scale
+
+	if math.IsInf(converted, 0) ||
+		converted >= float64(math.MaxInt64) ||
+		converted <= float64(math.MinInt64) {
+		return "", fmt.Errorf("value is too large")
+	}
+
+	return strconv.FormatInt(int64(math.Round(converted)), 10), nil
 }
 
 func newSection(title string) *gtk.Box {
@@ -144,10 +330,18 @@ func newSettingRow(spec settingSpec, h *handlers, status *statusBar) *gtk.Box {
 			return
 		}
 
+		backendValue, err := convertSettingValue(spec, value)
+		if err != nil {
+			status.show(spec.title+": "+err.Error(), true)
+			return
+		}
+
 		apply.SetSensitive(false)
 		status.info("Saving " + spec.title + "...")
 
-		runAsync(func() error { return h.updateConfigValue(spec.key, value) }, func(err error) {
+		runAsync(func() error {
+			return h.updateConfigValue(spec.key, backendValue)
+		}, func(err error) {
 			apply.SetSensitive(true)
 
 			if err != nil {
@@ -179,13 +373,12 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 	nameEntry.AddCSSClass("field")
 
 	speedEntry := gtk.NewEntry()
-	speedEntry.SetPlaceholderText("Maximum speed in KB/second (0 = unlimited)")
+	speedEntry.SetPlaceholderText("Maximum speed in KiB/s (0 = unlimited)")
 	speedEntry.AddCSSClass("field")
 
 	createButton := gtk.NewButtonWithLabel("Create profile")
 	createButton.SetHAlign(gtk.AlignStart)
 	createButton.AddCSSClass("primary-action")
-
 
 	inputRow := gtk.NewBox(gtk.OrientationHorizontal, 12)
 	inputRow.Append(nameEntry)
@@ -212,7 +405,9 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 		button.SetSensitive(false)
 		status.info("Deleting speed profile...")
 
-		runAsync(func() error { return h.deleteSpeedProfile(id) }, func(err error) {
+		runAsync(func() error {
+			return h.deleteSpeedProfile(id)
+		}, func(err error) {
 			button.SetSensitive(true)
 
 			if err != nil {
@@ -254,16 +449,20 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 			return
 		}
 
-		maxSpeedKB, err := strconv.ParseInt(speedText, 10, 64)
-		if err != nil || maxSpeedKB < 0 {
-			status.show("Enter a valid speed in KB/s (0 for unlimited).", true)
+		maxSpeedKiB, err := strconv.ParseInt(speedText, 10, 64)
+		if err != nil || maxSpeedKiB < 0 || maxSpeedKiB > math.MaxInt64/1024 {
+			status.show("Enter a valid speed in KiB/s (0 for unlimited).", true)
 			return
 		}
+
+		maxSpeedBytes := maxSpeedKiB * 1024
 
 		createButton.SetSensitive(false)
 		status.info("Creating speed profile...")
 
-		runAsync(func() error { return h.createSpeedProfile(name, maxSpeedKB*1024) }, func(err error) {
+		runAsync(func() error {
+			return h.createSpeedProfile(name, maxSpeedBytes)
+		}, func(err error) {
 			createButton.SetSensitive(true)
 
 			if err != nil {
@@ -308,7 +507,9 @@ func newProfileRow(profile configmanager.SpeedProfile, onDelete func(int64, *gtk
 	deleteButton := gtk.NewButtonWithLabel("Delete")
 	deleteButton.SetVAlign(gtk.AlignCenter)
 	deleteButton.AddCSSClass("danger-action")
-	deleteButton.ConnectClicked(func() { onDelete(profile.ID, deleteButton) })
+	deleteButton.ConnectClicked(func() {
+		onDelete(profile.ID, deleteButton)
+	})
 
 	row := gtk.NewBox(gtk.OrientationHorizontal, 12)
 	row.AddCSSClass("settings-row")
