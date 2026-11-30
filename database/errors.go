@@ -4,9 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-
-	"modernc.org/sqlite"
-	sqlitelib "modernc.org/sqlite/lib"
 )
 
 var (
@@ -25,10 +22,4 @@ func requireRowsAffected(result sql.Result, description string) error {
 	}
 
 	return nil
-}
-
-func isUniqueViolation(err error) bool {
-	var sqliteError *sqlite.Error
-
-	return errors.As(err, &sqliteError) && sqliteError.Code() == sqlitelib.SQLITE_CONSTRAINT_UNIQUE
 }

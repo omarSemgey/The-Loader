@@ -78,12 +78,10 @@ func main() {
 
 			for _, download := range downloads {
 				result = append(result, gui.DownloadInfo{
-					ID:       download.Info.ID,
-					URL:      download.Info.URL,
-					FilePath: download.Info.FilePath,
-					State:    string(download.Info.State),
-					Progress: download.Progress,
-					Speed:    download.Speed,
+					Info:            download.Info,
+					Progress:        download.Progress,
+					Speed:           download.Speed,
+					DownloadedBytes: download.DownloadedBytes,
 				})
 			}
 

@@ -13,7 +13,7 @@ type Store struct {
 	db *sql.DB
 }
 
-func New(db *sql.DB) *Store {
+func NewDB(db *sql.DB) *Store {
 	return &Store{db: db}
 }
 
@@ -21,7 +21,7 @@ func InitDB(databasePath string) (*sql.DB, error) {
 	dsn := (&url.URL{
 		Scheme:   "file",
 		Path:     databasePath,
-		RawQuery: "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)",
+		RawQuery: "_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)",
 	}).String()
 
 	db, err := sql.Open("sqlite", dsn)
@@ -36,7 +36,18 @@ func InitDB(databasePath string) (*sql.DB, error) {
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
 
-	_, err = db.Exec(`
+	err = InitSchema(db)
+
+	if err != nil{
+		return nil, err
+	}
+
+	return db, nil
+}
+
+func InitSchema(db *sql.DB) error{
+	
+	_, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS downloads (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			url TEXT NOT NULL,
@@ -60,7 +71,7 @@ func InitDB(databasePath string) (*sql.DB, error) {
 			start_offset INTEGER NOT NULL,
 			end_offset INTEGER NOT NULL,
 			current_offset INTEGER NOT NULL,
-			FOREIGN KEY (download_id) REFERENCES downloads(id),
+			FOREIGN KEY (download_id) REFERENCES downloads(id) ON DELETE CASCADE,
 			UNIQUE(download_id, start_offset)
 		);
 
@@ -79,8 +90,8 @@ func InitDB(databasePath string) (*sql.DB, error) {
 
 	if err != nil {
 		db.Close()
-		return nil, fmt.Errorf("create tables: %w", err)
+		return fmt.Errorf("create tables: %w", err)
 	}
 
-	return db, nil
+	return nil
 }

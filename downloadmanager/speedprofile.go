@@ -30,7 +30,7 @@ func (m *Manager) SelectSpeedProfile(id int64) error {
 
 	m.initSpeedLimits()
 
-	return m.db.SelectSpeedProfile(id)
+	return nil
 }
 
 func (m *Manager) GetSpeedProfiles() []configmanager.SpeedProfile {

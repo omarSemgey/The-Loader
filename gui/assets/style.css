@@ -291,6 +291,11 @@ entry.field:focus-within {
 	color: @on_primary_container;
 }
 
+.download-card.state-queued .state-chip {
+    background-color: @surface_container_highest;
+    color: @on_surface_variant;
+}
+
 .download-card.state-downloading .download-progress > trough > progress {
 	background-color: @accent_bg_color;
 }

@@ -69,7 +69,7 @@ func NewManager() (*Manager, error) {
 	err = manager.ResumeInterruptedDownloads()
 
 	if err != nil {
-		return nil, err
+		slog.Error("Could not retrieve interrupted downloads", "error", err)
 	}
 
 	return manager, nil
@@ -82,4 +82,25 @@ func logFailure(action string, err error, details ...any) error {
 	}
 
 	return err
+}
+
+func newTestManager(
+	db *database.Store,
+	configManager *configmanager.ConfigManager,
+	downloader *downloader.Downloader,
+	monitor *monitor.Monitor,
+) *Manager {
+	m := &Manager{
+		db:            db,
+		configManager: configManager,
+		downloader:    downloader,
+		monitor:       monitor,
+		events:        make(chan DownloadEvent, 128),
+		fileConflicts: make(chan FileConflictRequest),
+	}
+
+	downloader.SetDownloadFinishedCallback(m.handleDownloadFinished)
+	downloader.SetFileConflictHandler(m.handleFileConflict)
+
+	return m
 }

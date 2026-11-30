@@ -27,21 +27,25 @@ type downloadMetadata struct {
 func (d *Downloader) getDownloadMetadata(ctx context.Context, info RequestInfo) (downloadMetadata, error) {
 	var metadata downloadMetadata
 
-	err := retry(ctx, d.config.MetadataRetry, "fetching file details for "+logging.SafeURL(info.URL), func() error {
+	err := d.retry(ctx, d.config.MetadataRetry, "fetching file details for "+logging.SafeURL(info.URL), -1, func() error {
 		var err error
 		metadata, err = d.getDownloadMetadataAttempt(ctx, info)
 		return err
 	})
 
 	if err != nil {
-		return downloadMetadata{size: -1}, fmt.Errorf("fetching metadata: %w", err)
+		return downloadMetadata{size: -1, rangeSupported: false}, fmt.Errorf("fetching metadata: %w", err)
+
 	}
 
 	return metadata, nil
 }
 
 func (d *Downloader) getDownloadMetadataAttempt(ctx context.Context, info RequestInfo) (downloadMetadata, error) {
-	metadata := downloadMetadata{size: -1}
+	metadata := downloadMetadata{
+		size:           -1,
+		rangeSupported: false,
+	}
 
 	parsedURL, err := url.Parse(info.URL)
 
@@ -124,22 +128,22 @@ func (d *Downloader) getDownloadMetadataAttempt(ctx context.Context, info Reques
 
 	switch resp.StatusCode {
 	case http.StatusPartialContent:
-
 		contentRange := resp.Header.Get("Content-Range")
+		total, validTotal := parseContentRangeTotal(contentRange)
+		validRange := verifyContentRange(contentRange)
+
+		if validRange && validTotal {
+			if metadata.size >= 0 && metadata.size != total {
+				metadata.rangeSupported = false
+			} else {
+				metadata.rangeSupported = true
+				metadata.size = total
+			}
+		} else {
+			metadata.rangeSupported = false
+		}
+
 		metadata.rangeSupported = true
-
-		if !verifyContentRange(contentRange) {
-			metadata.rangeSupported = false
-		}
-
-		total, ok := parseContentRangeTotal(contentRange)
-		if ok {
-			metadata.size = total
-		}
-
-		if metadata.size < 0 {
-			metadata.rangeSupported = false
-		}
 
 	case http.StatusOK:
 		metadata.rangeSupported = false

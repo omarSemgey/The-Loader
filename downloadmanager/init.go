@@ -1,8 +1,8 @@
 package downloadmanager
 
 import (
-	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -13,29 +13,32 @@ import (
 )
 
 type DownloadInfo struct {
-    Info     database.Download
-    Progress float64
-    Speed    int64
+    Info            database.Download
+    Progress        float64
+    Speed           int64
+    DownloadedBytes int64
 }
 
 func (m *Manager) ResumeInterruptedDownloads() error {
     downloads, err := m.db.GetRunningDownloads()
     if err != nil {
-        return err
+        return fmt.Errorf("get interrupted downloads: %w", err)
     }
-
-    var resumeErrors []error
 
     for _, download := range downloads {
-        err := m.downloader.ResumeDownload(download.ID);
-        if err != nil {
-            resumeErrors = append( resumeErrors, fmt.Errorf("download %d: %w", download.ID, err))
-
-            continue
-        }
+		go func() {
+			err := m.downloader.ResumeDownload(download.ID);
+			if err != nil {
+				slog.Error("Could not resume interrupted download", "download_id", download.ID, "error", err, )
+				err := m.db.SetDownloadFailed(download.ID)
+				if err != nil {
+                    slog.Error("Could not mark download as failed", "download_id", download.ID, "error", err, )
+                }
+			}
+		}()
     }
 
-    return errors.Join(resumeErrors...)
+    return nil
 }
 
 func initConfigs(configManager *configmanager.ConfigManager)(downloader.DownloaderConfig, monitor.MonitorConfig, error){
@@ -93,7 +96,6 @@ func (m *Manager) initSpeedLimits(){
 	}
 }
 
-
 func initDB() (*database.Store, error) {
 	dataHome := os.Getenv("XDG_DATA_HOME")
 
@@ -117,7 +119,7 @@ func initDB() (*database.Store, error) {
 		return nil, err
 	}
 
-	return database.New(sqlDB), nil
+	return database.NewDB(sqlDB), nil
 }
 
 func (m *Manager) InitProgress() error {
@@ -155,12 +157,6 @@ func (m *Manager) InitProgress() error {
             }
         }
 
-        fmt.Printf(
-    "Download %d: downloaded=%d total=%d\n",
-    download.ID,
-    downloadedBytes,
-    download.FileSize,
-)
         m.monitor.RegisterDownload( download.ID, downloadedBytes, download.FileSize, )
     }
 

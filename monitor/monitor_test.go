@@ -135,3 +135,31 @@ func TestUpdateDownloadSpeeds(t *testing.T) {
 		t.Error("expected positive smoothed speed")
 	}
 }
+
+func TestResetDownload(t *testing.T) {
+    monitor := &Monitor{}
+
+    monitor.RegisterDownload(1, 500, 1000)
+    monitor.AddDownloadBytes(1, 250)
+
+    monitor.ResetDownload(1)
+
+    downloaded, exists := monitor.GetDownloadedBytes(1)
+    if !exists {
+        t.Fatal("expected download to remain registered")
+    }
+
+    if downloaded != 0 {
+        t.Errorf("expected 0 downloaded bytes, got %d", downloaded)
+    }
+
+    progress, _ := monitor.GetDownloadProgress(1)
+    if progress != 0 {
+        t.Errorf("expected 0%% progress, got %f", progress)
+    }
+
+    speed, _ := monitor.GetDownloadSpeed(1)
+    if speed != 0 {
+        t.Errorf("expected 0 speed, got %d", speed)
+    }
+}

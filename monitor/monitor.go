@@ -125,10 +125,7 @@ func (m *Monitor) Run() {
 		currentBytes := m.GetTotalBytes()
 		currentTime := time.Now()
 
-		speed := CalculateSpeed(
-			currentBytes-previousBytes,
-			currentTime.Sub(previousTime),
-		)
+		speed := CalculateSpeed(currentBytes-previousBytes, currentTime.Sub(previousTime), )
 
 		m.currentSpeed.Store(int64(speed))
 
@@ -183,10 +180,8 @@ func (m *Monitor) updateDownloadSpeeds() {
 			return true
 		}
 
-		speed := CalculateSpeed(
-			currentBytes-stats.previousBytes,
-			currentTime.Sub(stats.previousTime),
-		)
+		bytesReceived := max(int64(0), currentBytes-stats.previousBytes)
+		speed := CalculateSpeed(bytesReceived, currentTime.Sub(stats.previousTime))
 
 		stats.CurrentSpeed.Store(int64(speed))
 
@@ -204,4 +199,55 @@ func (m *Monitor) updateDownloadSpeeds() {
 
 		return true
 	})
+}
+
+func (m *Monitor) GetDownloadedBytes(downloadID int64) (int64, bool) {
+    value, exists := m.downloadStats.Load(downloadID)
+    if !exists {
+        return 0, false
+    }
+
+    stats := value.(*DownloadStats)
+
+    return stats.DownloadedBytes.Load(), true
+}
+
+func (m *Monitor) ResetDownload(downloadID int64) {
+	value, exists := m.downloadStats.Load(downloadID)
+	if !exists {
+		return
+	}
+
+	stats := value.(*DownloadStats)
+
+	stats.DownloadedBytes.Store(0)
+	stats.CurrentSpeed.Store(0)
+	stats.SmoothedSpeed.Store(0)
+
+	stats.previousBytes = 0
+	stats.previousTime = time.Now()
+	stats.previousSmoothedSpeed = 0
+	stats.initialized = false
+}
+
+func (m *Monitor) SubtractDownloadBytes(downloadID int64, bytes int64) {
+    if bytes <= 0 {
+        return
+    }
+
+    value, exists := m.downloadStats.Load(downloadID)
+    if !exists {
+        return
+    }
+
+    stats := value.(*DownloadStats)
+
+    for {
+        current := stats.DownloadedBytes.Load()
+        updated := max(int64(0), current-bytes)
+
+        if stats.DownloadedBytes.CompareAndSwap(current, updated) {
+            return
+        }
+    }
 }

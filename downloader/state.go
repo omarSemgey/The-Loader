@@ -10,6 +10,7 @@ import (
 type activeDownload struct {
 	ctx    context.Context
 	cancel context.CancelFunc
+	done   chan struct{}
 }
 
 func (d *Downloader) ToggleDownload(downloadID int64) error {
@@ -35,9 +36,12 @@ func (d *Downloader) PauseDownload(downloadID int64) error {
 	download, exists := d.activeDownloads[downloadID]
 	d.activeDownloadsMu.Unlock()
 
-	if exists {
-		download.cancel()
-	}
+	if !exists {
+        return nil
+    }
+
+	download.cancel()
+	<-download.done
 
 	return nil
 }
@@ -58,7 +62,7 @@ func (d *Downloader) validateDownload(downloadID int64) error {
 	download, err := d.db.GetDownload(downloadID)
 
 	if err != nil {
-		return nil
+		return err
 	}
 
 	if download.FileSize < 0 || !download.RangeSupported {

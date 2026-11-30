@@ -91,12 +91,18 @@ func (m *Manager) RestartDownload(downloadID int64) (int64, error) {
 	info.Cookie = credentials.Cookie
 	info.Authorization = credentials.Authorization
 
-	err = m.downloader.Credentials.Delete(downloadID)
+	newDownloadID, err := m.AddDownloadWithInfo(info)
 
 	if err != nil {
 		return 0, err
 	}
 
+	err = m.db.SetDownloadFailed(downloadID)
+
+	if err != nil {
+		return 0, err
+	}
+	
 	err = os.Remove(download.FilePath)
 
 	if err != nil {
@@ -109,7 +115,7 @@ func (m *Manager) RestartDownload(downloadID int64) (int64, error) {
 		return 0, err
 	}
 
-	return m.AddDownloadWithInfo(info)
+	return newDownloadID, nil
 }
 
 func (m *Manager) UpdateDownloadURL(downloadID int64, url string) error {
@@ -167,6 +173,13 @@ func (m *Manager) DeleteFile(downloadID int64) error {
 		return err
 	}
 
+	err = m.downloader.Credentials.Delete(downloadID)
+	
+	if err != nil {
+		return err
+	}
+
+
 	err = os.Remove(download.FilePath)
 
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -182,6 +195,12 @@ func (m *Manager) DeleteDownload(downloadID int64) error {
 	}
 
 	err := m.downloader.PauseDownload(downloadID)
+
+	if err != nil {
+		return err
+	}
+	
+	err = m.downloader.Credentials.Delete(downloadID)
 
 	if err != nil {
 		return err

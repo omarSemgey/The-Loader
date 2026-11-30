@@ -24,6 +24,7 @@ var (
 	ErrShortBody    = errors.New("incomplete chunk")
 	ErrRangeIgnored = errors.New("server ignored Range request")
 	ErrStalled      = errors.New("download stalled: no data received")
+	ErrFallbackToSequential = errors.New("falling back to sequential download")
 	errBodyRead     = errors.New("reading response body")
 )
 

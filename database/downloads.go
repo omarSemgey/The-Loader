@@ -120,10 +120,6 @@ func (s *Store) CreateDownload(download Download) (int64, error) {
 		string(headersJSON),
 	)
 
-	if isUniqueViolation(err) {
-		return 0, fmt.Errorf("download for file %q: %w", download.FilePath, ErrAlreadyExists)
-	}
-
 	if err != nil {
 		return 0, fmt.Errorf("create download for %q: %w", download.URL, err)
 	}
@@ -187,9 +183,9 @@ func (s *Store) GetRunningDownloads() ([]Download, error) {
 	rows, err := s.db.Query(`
 		SELECT `+downloadColumns+`
 		FROM downloads
-		WHERE state = ?
+		WHERE state IN (?, ?)
 		ORDER BY id DESC
-	`, Downloading)
+	`, Downloading, Queued)
 	if err != nil {
 		return nil, fmt.Errorf("get running downloads: %w", err)
 	}

@@ -30,6 +30,8 @@ func convertSpeedProfiles(profiles []database.SpeedProfile) []SpeedProfile {
 }
 
 func (c *ConfigManager) CreateSpeedProfile(name string, maxDownloadSpeed int64) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	name = strings.TrimSpace(name)
 
 	if name == "" {
@@ -63,17 +65,15 @@ func (c *ConfigManager) CreateSpeedProfile(name string, maxDownloadSpeed int64) 
 }
 
 func (c *ConfigManager) SelectSpeedProfile(profileID int64) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
     c.mu.Lock()
     defer c.mu.Unlock()
 
     found := false
 
     for i := range c.config.SpeedProfiles {
-        selected := c.config.SpeedProfiles[i].ID == profileID
-
-        c.config.SpeedProfiles[i].Selected = selected
-
-        if selected {
+        if c.config.SpeedProfiles[i].ID == profileID {
             found = true
         }
     }
@@ -82,10 +82,22 @@ func (c *ConfigManager) SelectSpeedProfile(profileID int64) error {
         return fmt.Errorf("speed profile %d not found", profileID)
     }
 
+	err := c.db.SelectSpeedProfile(profileID); 
+
+    if err != nil {
+        return fmt.Errorf("select speed profile: %w", err)
+    }
+
+    for i := range c.config.SpeedProfiles {
+        c.config.SpeedProfiles[i].Selected = c.config.SpeedProfiles[i].ID == profileID
+    }
+
     return nil
 }
 
 func (c *ConfigManager) DeleteSpeedProfile(id int64) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	err := c.db.DeleteSpeedProfile(id);
 	
 	if err != nil {

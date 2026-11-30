@@ -22,6 +22,7 @@ var stateClasses = map[string]string{
 	"completed":   "state-completed",
 	"failed":      "state-failed",
 	"error":       "state-failed",
+	"queued": "state-queued",
 }
 
 type downloadRow struct {

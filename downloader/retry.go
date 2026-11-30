@@ -29,14 +29,21 @@ func sleep(ctx context.Context, d time.Duration) error {
 
 func (p RetryPolicy) delay(attempt int) time.Duration {
 	delay := min(p.BaseDelay<<min(attempt, 20), p.MaxDelay)
+	if delay <= 0 {
+		return 0
+	}
 	return delay/2 + rand.N(delay/2)
 }
 
-func retry(ctx context.Context, policy RetryPolicy, task string, op func() error) error {
+func (d *Downloader) retry(ctx context.Context, policy RetryPolicy, task string,downloadID int64,  op func() error) error {
 	var transientFailures, offlineFailures int
 
 	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		err := op()
+
 		if err == nil {
 			if transientFailures+offlineFailures > 0 {
 				slog.Info("The problem went away and the task succeeded after retrying.", "task", task, "temporary errors", transientFailures, "network errors", offlineFailures)
@@ -70,6 +77,11 @@ func retry(ctx context.Context, policy RetryPolicy, task string, op func() error
 			wait = policy.delay(transientFailures - 1)
 
 			slog.Warn("A temporary error happened. Retrying.", "task", task, "attempt", fmt.Sprintf("%d of %d", transientFailures, policy.MaxAttempts), "next attempt in", wait, "error", err)
+
+		case KindFallback:
+			slog.Warn("The server cannot reliably handle range requests. Falling back to sequential downloading.", "task", task, "download_id", downloadID, "error", err, )
+
+			return fmt.Errorf("%w: %v", ErrFallbackToSequential, err)
 
 		default:
 			return err

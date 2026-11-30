@@ -10,6 +10,7 @@ func TestStateClasses(t *testing.T) {
 		{"downloading", "state-downloading"},
 		{"paused", "state-paused"},
 		{"completed", "state-completed"},
+		{"queued", "state-queued"},
 		{"failed", "state-failed"},
 		{"error", "state-failed"},
 		{"unknown", ""},

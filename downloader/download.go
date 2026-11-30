@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,9 +17,6 @@ import (
 	"github.com/omarSemgey/The-Loader/monitor"
 )
 
-//  handle files that already exist
-//  handle overwrites
-
 type checkpointWriter struct {
     destination    io.Writer
     file           *os.File
@@ -28,7 +26,6 @@ type checkpointWriter struct {
     lastCheckpoint int64
 	checkpointSize int64
 }
-
 
 func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
 	info.separateSensitiveHeaders()
@@ -91,7 +88,7 @@ func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
 			}
 
 		case FileConflictCancel:
-			return 0, nil
+			return 0, errors.New("download cancelled by user")
 		}
 	}
 
@@ -122,7 +119,8 @@ func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
 	})
 
 	if err != nil {
-		return 0, err
+		deleteDownloadErr := d.db.DeleteDownload(downloadID)
+		return 0, errors.Join(err, deleteDownloadErr)
 	}
 
 	d.monitor.RegisterDownload(downloadID, 0, downloadData.FileSize)
@@ -161,7 +159,15 @@ func (d *Downloader) runDownload(ctx context.Context, downloadID int64, newDownl
 }
 
 func (d *Downloader) startSequentialDownload(ctx context.Context, downloadID int64, info RequestInfo, file *os.File) error {
-	return d.sequentialDownload(info, downloadID, file, ctx)
+	return d.retry(ctx, d.config.ChunkRetry, fmt.Sprintf("downloading %d", downloadID), downloadID, func() error {
+			err := d.sequentialDownload(info, downloadID, file, ctx)
+
+			if err != nil {
+				return fmt.Errorf("downloading: %w", err)
+			}
+
+		return nil
+	})
 }
 
 func (d *Downloader) startChunkDownload(ctx context.Context, download database.Download, newDownload bool, info RequestInfo, file *os.File) error {
@@ -195,18 +201,23 @@ func (d *Downloader) startChunkDownload(ctx context.Context, download database.D
 		return err
 	}
 
-	var downloadedBytes int64
-
-	for _, part := range parts {
-		downloadedBytes += part.CurrentOffset - part.StartOffset
-	}
+	chunkCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	errs := make([]error, len(parts))
 
 	for i, part := range parts {
+		i, part := i, part
+
 		wg.Go(func() {
 			defer recoverIntoError(&errs[i])
-			errs[i] = d.downloadPart(ctx, download, part, info, file)
+
+			err := d.downloadPart(chunkCtx, download, part, info, file)
+			errs[i] = err
+
+			if errors.Is(err, ErrFallbackToSequential) {
+				cancel()
+			}
 		})
 	}
 
@@ -224,21 +235,23 @@ func (d *Downloader) sequentialDownload(info RequestInfo, downloadID int64, file
 
 	info.applyHeaders(request)
 
-	resp, err := d.client.Do(request)
+	response, err := d.client.Do(request)
 
 	if err != nil {
 		return err
 	}
 
-	defer resp.Body.Close()
+	defer response.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		return &StatusError{Code: resp.StatusCode}
+	if response.StatusCode != http.StatusOK {
+		return &StatusError{Code: response.StatusCode}
 	}
 
-	reader := monitor.NewReader(resp.Body, d.monitor, downloadID)
+	limiterReader := newRateLimitedReader(ctx, response.Body, d.speedLimiter)
+	errorReader := bodyReader{limiterReader}
+	monitorReader := monitor.NewReader(errorReader, d.monitor, downloadID)
 
-	_, err = io.Copy(file, reader)
+	_, err = io.Copy(file, monitorReader)
 
 	if err != nil {
 		return err
@@ -340,12 +353,18 @@ func (d *Downloader) downloadPart(ctx context.Context, download database.Downloa
 	for position < part.EndOffset {
 		end := min(position+download.ChunkSize, part.EndOffset) - 1
 
-		err := retry(ctx, d.config.ChunkRetry, fmt.Sprintf("downloading part %d of download %d", part.ID, download.ID), func() error {
-			nextPosition, err := d.fetchRange(ctx, download, part.ID, file, position, end, info)
+		err := d.retry(ctx, d.config.ChunkRetry, fmt.Sprintf("downloading part %d of download %d", part.ID, download.ID), download.ID, func() error {
+			attemptStart := position
+			nextPosition, bytesRead, err := d.fetchRange(ctx, download, part.ID, file, position, end, info)
 
-			position = nextPosition
+			position = max(position, nextPosition)
 
 			if err != nil {
+				committedBytes := max(int64(0), nextPosition - attemptStart)
+				discardedBytes := max(int64(0), bytesRead - committedBytes)
+
+				d.monitor.SubtractDownloadBytes(download.ID, discardedBytes)
+
 				return fmt.Errorf("downloading range: %w", err)
 			}
 
@@ -360,11 +379,11 @@ func (d *Downloader) downloadPart(ctx context.Context, download database.Downloa
 	return nil
 }
 
-func (d *Downloader) fetchRange(ctx context.Context, download database.Download, partID int64, file *os.File, start, end int64, info RequestInfo) (int64, error) {
+func (d *Downloader) fetchRange(ctx context.Context, download database.Download, partID int64, file *os.File, start, end int64, info RequestInfo) (int64, int64, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, info.URL, nil)
 	
 	if err != nil {
-		return 0, err
+		return start, 0, err
 	}
 
 	info.applyHeaders(request)
@@ -380,7 +399,7 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 	response, err := d.client.Do(request)
 
 	if err != nil {
-		return 0, err
+		return start, 0, err
 	}
 
 	defer response.Body.Close()
@@ -388,15 +407,15 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 	switch response.StatusCode {
 		case http.StatusPartialContent:
 		case http.StatusOK:
-			return 0, ErrRangeIgnored
+			return start, 0, ErrRangeIgnored
 		default:
-			return 0, &StatusError{Code: response.StatusCode}
+			return start, 0, &StatusError{Code: response.StatusCode}
 	}
 
 	err = d.validateContentRange(response, start, end, download.FileSize);
 	
 	if err != nil {
-		return 0, err
+		return start, 0, err
 	}
 
 
@@ -413,14 +432,19 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 	limiterReader := newRateLimitedReader(ctx, response.Body, d.speedLimiter)
 	errorReader := bodyReader{limiterReader}
 	monitorReader := monitor.NewReader(errorReader, d.monitor, download.ID)
+
+	countReader := &countingReader{
+		reader: monitorReader,
+	}
+
 	
 	expected := end - start + 1
 
-	_, copyErr := io.CopyN(writer, monitorReader, expected)
+	_, copyErr := io.CopyN(writer, countReader, expected)
 
 	position, saveErr := writer.checkpoint()
 
-	return position, errors.Join(copyErr, saveErr)
+	return position, countReader.bytesRead, errors.Join(copyErr, saveErr)
 }
 
 func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newDownload bool) error {
@@ -462,9 +486,34 @@ func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newD
 	sequential := !download.RangeSupported || download.FileSize < 0
 
 	if sequential {
-		err = d.startSequentialDownload(ctx, downloadID, info,  file)
+		err = d.startSequentialDownload(ctx, downloadID, info, file)
 	} else {
 		err = d.startChunkDownload(ctx, download, newDownload, info, file)
+
+		if errors.Is(err, ErrFallbackToSequential) {
+			slog.Info("Restarting download sequentially", "download_id", downloadID)
+
+			d.monitor.ResetDownload(downloadID)
+
+			err = d.db.SetDownloadRangeUnsupported(downloadID); 
+
+			if err != nil {
+				return fmt.Errorf("mark download as range unsupported: %w", err)
+			}
+
+			err = file.Truncate(0);
+			if  err != nil {
+				return fmt.Errorf("truncate partially downloaded file: %w", err)
+			}
+
+			_, err = file.Seek(0, io.SeekStart); 
+			if err != nil {
+				return fmt.Errorf("rewind download file: %w", err)
+			}
+
+			sequential = true
+			err = d.startSequentialDownload(ctx, downloadID, info, file)
+		}
 	}
 
 	if ctx.Err() != nil {
@@ -551,4 +600,15 @@ func (w *checkpointWriter) checkpoint() (int64, error) {
 	w.lastCheckpoint = w.offset
  
 	return w.lastCheckpoint, nil
+}
+
+type countingReader struct {
+    reader    io.Reader
+    bytesRead int64
+}
+
+func (r *countingReader) Read(p []byte) (int, error) {
+    n, err := r.reader.Read(p)
+    r.bytesRead += int64(n)
+    return n, err
 }

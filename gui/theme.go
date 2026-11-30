@@ -2,7 +2,7 @@ package gui
 
 import (
 	_ "embed"
-	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -37,8 +37,6 @@ func applyTheme() {
 
 	settings.SetObjectProperty("gtk-theme-name", "Empty")
 
-	fmt.Printf("GTK theme after override: %q\n",settings.ObjectProperty("gtk-theme-name"))
-
 	addStylesheet(display, fallbackCSS, gtk.STYLE_PROVIDER_PRIORITY_FALLBACK)
 	watchMatugenColors(display)
 	addStylesheet(display, appCSS, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION+1)
@@ -54,7 +52,7 @@ func addStylesheet(display *gdk.Display, css string, priority uint) {
 func watchMatugenColors(display *gdk.Display) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
-		fmt.Println("Could not find config directory:", err)
+		slog.Error("Could not find config directory:", err)
 		return
 	}
 
@@ -78,18 +76,18 @@ func watchMatugenColors(display *gdk.Display) {
 	// Watch the directory (not the file) so we also notice colors.css being created later
 	// and Matugen's write-then-rename updates.
 	if err := os.MkdirAll(gtkConfigDir, 0o755); err != nil {
-		fmt.Println("Could not create GTK config directory:", err)
+		slog.Error("Could not create GTK config directory:", err)
 		return
 	}
 
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
-		fmt.Println("Could not create Matugen file watcher:", err)
+		slog.Error("Could not create Matugen file watcher:", err)
 		return
 	}
 
 	if err := watcher.Add(gtkConfigDir); err != nil {
-		fmt.Println("Could not watch Matugen config directory:", err)
+		slog.Error("Could not watch Matugen config directory:", err)
 		watcher.Close()
 		return
 	}
@@ -122,7 +120,7 @@ func watchMatugenColors(display *gdk.Display) {
 					return
 				}
 
-				fmt.Println("Matugen file watcher error:", err)
+				slog.Error("Matugen file watcher error:", err)
 			}
 		}
 	}()

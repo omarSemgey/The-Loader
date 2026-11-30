@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image"
+	"log/slog"
 	"os"
 	"syscall"
 
@@ -30,7 +31,7 @@ func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
 		})),
 	)
 	if err != nil {
-		fmt.Println("Could not create tray icon:", err)
+		slog.Error("Could not create tray icon:", err)
 		return nil
 	}
 
@@ -42,7 +43,7 @@ func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
 		})),
 	)
 	if err != nil {
-		fmt.Println("Could not create tray menu:", err)
+		slog.Error("Could not create tray menu:", err)
 	}
 
 	return item
@@ -57,7 +58,7 @@ func restartApplication() {
 	args := append([]string{executable}, os.Args[1:]...)
 
 	if err := syscall.Exec(executable, args, os.Environ()); err != nil {
-		fmt.Println("Failed to restart application:", err)
+		slog.Error("Failed to restart application:", err)
 	}
 }
 

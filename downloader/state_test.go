@@ -92,10 +92,6 @@ func TestValidateDownload(t *testing.T) {
 	emptyPathID := createTestDownload(t, d, "")
 	missingFileID := createTestDownload(t, d, filepath.Join(t.TempDir(), "missing.zip"))
 
-	if err := d.db.SetDownloadRangeUnsupported(sequentialID); err != nil {
-		t.Fatalf("SetDownloadRangeUnsupported failed: %v", err)
-	}
-
 	tests := []struct {
 		name       string
 		downloadID int64
@@ -127,9 +123,12 @@ func TestPauseDownload(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	done := make(chan struct{})
+
 	d.activeDownloads[id] = activeDownload{
 		ctx:    ctx,
 		cancel: cancel,
+		done: done,
 	}
 
 	if err := d.PauseDownload(id); err != nil {
@@ -159,9 +158,12 @@ func TestToggleDownloadActive(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	done := make(chan struct{})
+
 	d.activeDownloads[id] = activeDownload{
 		ctx:    ctx,
 		cancel: cancel,
+		done: done,
 	}
 
 	if err := d.ToggleDownload(id); err != nil {
