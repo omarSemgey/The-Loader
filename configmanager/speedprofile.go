@@ -67,8 +67,6 @@ func (c *ConfigManager) CreateSpeedProfile(name string, maxDownloadSpeed int64) 
 func (c *ConfigManager) SelectSpeedProfile(profileID int64) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-    c.mu.Lock()
-    defer c.mu.Unlock()
 
     found := false
 
