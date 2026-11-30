@@ -129,3 +129,19 @@ func formatSpeed(bytesPerSecond int64) string {
 		return fmt.Sprintf("%d B/s", bytesPerSecond)
 	}
 }
+
+
+func formatBytes(bytes int64) string {
+	switch {
+	case bytes >= 1024*1024*1024*1024:
+		return fmt.Sprintf("%.2f TB", float64(bytes)/(1024*1024*1024*1024))
+	case bytes >= 1024*1024*1024:
+		return fmt.Sprintf("%.2f GB", float64(bytes)/(1024*1024*1024))
+	case bytes >= 1024*1024:
+		return fmt.Sprintf("%.2f MB", float64(bytes)/(1024*1024))
+	case bytes >= 1024:
+		return fmt.Sprintf("%.2f KB", float64(bytes)/1024)
+	default:
+		return fmt.Sprintf("%d B", bytes)
+	}
+}

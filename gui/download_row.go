@@ -25,18 +25,19 @@ var stateClasses = map[string]string{
 }
 
 type downloadRow struct {
-	w     *mainWindow
-	info  DownloadInfo
-	state string
+    w     *mainWindow
+    info  DownloadInfo
+    state string
 
-	row      *gtk.ListBoxRow
-	card     *gtk.Box
-	name     *gtk.Label
-	chip     *gtk.Label
-	meta     *gtk.Label
-	progress *gtk.ProgressBar
-	toggle   *gtk.Button
-	popover  *gtk.Popover
+    row      *gtk.ListBoxRow
+    card     *gtk.Box
+    name     *gtk.Label
+    chip     *gtk.Label
+    modeChip *gtk.Label
+    meta     *gtk.Label
+    progress *gtk.ProgressBar
+    toggle   *gtk.Button
+    popover  *gtk.Popover
 }
 
 func newDownloadRow(w *mainWindow, info DownloadInfo) *downloadRow {
@@ -70,6 +71,9 @@ func (r *downloadRow) build() {
 	r.chip = gtk.NewLabel("")
 	r.chip.AddCSSClass("state-chip")
 
+	r.modeChip = gtk.NewLabel("")
+	r.modeChip.AddCSSClass("mode-chip")
+
 	r.meta = gtk.NewLabel("")
 	r.meta.SetXAlign(1)
 	r.meta.SetHExpand(true)
@@ -77,6 +81,7 @@ func (r *downloadRow) build() {
 
 	bottom := gtk.NewBox(gtk.OrientationHorizontal, 8)
 	bottom.Append(r.chip)
+	bottom.Append(r.modeChip)
 	bottom.Append(r.meta)
 
 	r.card = gtk.NewBox(gtk.OrientationVertical, 10)
@@ -101,7 +106,7 @@ func (r *downloadRow) connectClicks() {
 			return
 		}
 
-		runAsync(func() error { return r.w.h.openFile(r.info.ID) }, func(err error) {
+		runAsync(func() error { return r.w.h.openFile(r.info.Info.ID) }, func(err error) {
 			if err != nil {
 				r.w.status.failed("Could not open file", err)
 			}
@@ -137,13 +142,13 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 		return add(label, func() { r.runAction(work, okMessage) })
 	}
 
-	action("Retry", "Retry requested", func() error { return h.retry(r.info.ID) })
+	action("Retry", "Retry requested", func() error { return h.retry(r.info.Info.ID) })
 
 	add("Restart", func() {
 		status.info("Restarting download...")
 
 		runAsync(func() error {
-			_, err := h.restart(r.info.ID)
+			_, err := h.restart(r.info.Info.ID)
 			return err
 		}, func(err error) {
 			status.report(err, "Could not restart download", "Download restarted")
@@ -151,13 +156,13 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 	})
 
 	add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.updateURL, status) })
-	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(r.info.ID) })
-	action("Open download directory", "Opening download directory", func() error { return h.openDirectory(r.info.ID) })
+	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(r.info.Info.ID) })
+	action("Open download directory", "Opening download directory", func() error { return h.openDirectory(r.info.Info.ID) })
 
 	menu.Append(gtk.NewSeparator(gtk.OrientationHorizontal))
 
-	action("Remove From List", "Download deleted", func() error { return h.remove(r.info.ID) })
-	action("Delete file", "Downloaded file and download deleted", func() error { return h.deleteFile(r.info.ID) }).AddCSSClass("destructive")
+	action("Remove From List", "Download deleted", func() error { return h.remove(r.info.Info.ID) })
+	action("Delete file", "Downloaded file and download deleted", func() error { return h.deleteFile(r.info.Info.ID) }).AddCSSClass("destructive")
 
 	return popover
 }
@@ -165,7 +170,7 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 func (r *downloadRow) onToggle() {
 	r.toggle.SetSensitive(false)
 
-	runAsync(func() error { return r.w.h.toggle(r.info.ID) }, func(err error) {
+	runAsync(func() error { return r.w.h.toggle(r.info.Info.ID) }, func(err error) {
 		r.toggle.SetSensitive(true)
 
 		if err != nil {
@@ -187,21 +192,36 @@ func (r *downloadRow) runAction(work func() error, okMessage string) {
 func (r *downloadRow) update(info DownloadInfo) {
 	r.info = info
 
-	r.name.SetText(filepath.Base(info.FilePath))
-	r.chip.SetText(strings.ToUpper(info.State))
+	r.name.SetText(filepath.Base(info.Info.FilePath))
+	r.chip.SetText(strings.ToUpper(string(info.Info.State)))
 
 	percent := min(max(info.Progress, 0), 100)
 	r.progress.SetFraction(percent / 100)
 
-	meta := fmt.Sprintf("%.1f%%", percent)
-	if info.State == "downloading" {
+	meta := fmt.Sprintf(
+		"%.1f%%  ·  %s / %s",
+		percent,
+		formatBytes(info.DownloadedBytes),
+		formatBytes(info.Info.FileSize),
+	)
+
+	if string(info.Info.State) == "downloading" {
 		meta += "  ·  " + formatSpeed(info.Speed)
 	}
+
 	r.meta.SetText(meta)
 
-	if info.State != r.state {
-		r.applyState(info.State)
+	state := string(info.Info.State)
+	if state != r.state {
+		r.applyState(state)
 	}
+
+	if info.Info.RangeSupported {
+		r.modeChip.SetText("CHUNKED")
+	} else {
+		r.modeChip.SetText("SEQUENTIAL")
+	}
+
 }
 
 // applyState runs only when the state changes: it swaps the state class and the pause/resume button.

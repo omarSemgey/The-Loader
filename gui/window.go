@@ -413,15 +413,15 @@ func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 	seen := make(map[int64]bool, len(downloads))
 
 	for _, download := range downloads {
-		seen[download.ID] = true
+		seen[download.Info.ID] = true
 
-		if row, exists := w.rows[download.ID]; exists {
+		if row, exists := w.rows[download.Info.ID]; exists {
 			row.update(download)
 			continue
 		}
 
 		row := newDownloadRow(w, download)
-		w.rows[download.ID] = row
+		w.rows[download.Info.ID] = row
 		w.list.Append(row.row)
 	}
 

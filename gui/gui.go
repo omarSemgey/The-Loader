@@ -26,6 +26,7 @@ import (
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/omarSemgey/The-Loader/configmanager"
+	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
@@ -33,12 +34,10 @@ import (
 var trayIconPNG []byte
 
 type DownloadInfo struct {
-	ID       int64
-	URL      string
-	FilePath string
-	State    string
-	Progress float64
-	Speed    int64
+    Info            database.Download
+    Progress        float64
+    Speed           int64
+    DownloadedBytes int64
 }
 
 type SpeedProfile struct {
