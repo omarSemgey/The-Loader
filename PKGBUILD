@@ -1,6 +1,7 @@
 # Maintainer: Omar Semgey omar.semgey@gmail.com
+
 pkgname=the-loader-git
-pkgver=r0.0000000 # set automatically by pkgver()
+pkgver=r0.0000000
 pkgrel=1
 pkgdesc='A desktop download manager'
 arch=('x86_64')
