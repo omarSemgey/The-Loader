@@ -1,0 +1,71 @@
+package integration_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/downloadmanager"
+)
+
+func handleFileConflicts(t *testing.T, manager *downloadmanager.Manager) {
+	t.Helper()
+
+	done := make(chan struct{})
+
+	t.Cleanup(func() {
+		close(done)
+	})
+
+	go func() {
+		for {
+			select {
+			case request := <-manager.FileConflicts():
+				select {
+				case request.Response <- downloader.FileConflictKeepBoth:
+				case <-done:
+					return
+				}
+
+			case <-done:
+				return
+			}
+		}
+	}()
+}
+
+func waitForDownloadsCompletion(
+    t *testing.T,
+    manager *downloadmanager.Manager,
+    downloadIDs ...int64,
+) {
+    t.Helper()
+
+    pending := make(map[int64]struct{}, len(downloadIDs))
+    for _, id := range downloadIDs {
+        pending[id] = struct{}{}
+    }
+
+    timer := time.NewTimer(30 * time.Second)
+    defer timer.Stop()
+
+    for len(pending) > 0 {
+        select {
+        case event := <-manager.Events():
+            if _, exists := pending[event.DownloadID]; !exists {
+                continue
+            }
+
+            switch event.Type {
+            case downloadmanager.DownloadEventCompleted:
+                delete(pending, event.DownloadID)
+
+            case downloadmanager.DownloadEventFailed:
+                t.Fatalf("download %d failed", event.DownloadID)
+            }
+
+        case <-timer.C:
+            t.Fatalf("timed out waiting for downloads: %v", pending)
+        }
+    }
+}
