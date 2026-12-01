@@ -19,8 +19,21 @@ func newScheduler(maxConcurrentDownloads int) *scheduler {
 }
 
 func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
+	if d.ShuttingDown {
+		return
+	}
+	
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
+
+	d.activeDownloadsMu.Lock()
+	defer d.activeDownloadsMu.Unlock()
+
+	_, running := d.activeDownloads[downloadID]
+	if running {
+		cancel()
+		return
+	}
 
 	err := d.db.SetDownloadQueued(downloadID)
 
@@ -29,13 +42,6 @@ func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
 		return
 	}
 
-	d.activeDownloadsMu.Lock()
-
-	if d.ShuttingDown {
-		d.activeDownloadsMu.Unlock()
-		cancel()
-		return
-	}
 
 	d.workers.Add(1)
 
@@ -44,8 +50,6 @@ func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
 		cancel: cancel,
 		done:   done,
 	}
-
-	d.activeDownloadsMu.Unlock()
 
 	go func() {
 		defer func() {

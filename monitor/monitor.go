@@ -37,6 +37,7 @@ type DownloadStats struct {
 	previousTime          time.Time
 	previousSmoothedSpeed float64
 	initialized           bool
+	mu sync.Mutex
 }
 
 func NewMonitor(config MonitorConfig) *Monitor {
@@ -217,8 +218,10 @@ func (m *Monitor) ResetDownload(downloadID int64) {
 	if !exists {
 		return
 	}
-
+	
 	stats := value.(*DownloadStats)
+	stats.mu.Lock()
+	defer stats.mu.Unlock()
 
 	stats.DownloadedBytes.Store(0)
 	stats.CurrentSpeed.Store(0)
@@ -241,6 +244,9 @@ func (m *Monitor) SubtractDownloadBytes(downloadID int64, bytes int64) {
 	}
 
 	stats := value.(*DownloadStats)
+
+	stats.mu.Lock()
+	defer stats.mu.Unlock()
 
 	for {
 		current := stats.DownloadedBytes.Load()

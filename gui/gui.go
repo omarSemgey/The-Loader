@@ -54,7 +54,6 @@ type handlers struct {
 	remove             func(int64) error
 	deleteFile         func(int64) error
 	retry              func(int64) error
-	restart            func(int64) (int64, error)
 	updateURL          func(int64, string) error
 	openFile           func(int64) error
 	openDirectory      func(int64) error

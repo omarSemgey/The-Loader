@@ -214,3 +214,16 @@ func TestNeverStarted(t *testing.T) {
 		})
 	}
 }
+
+func TestScheduleDownloadIgnoresDuplicate(t *testing.T) {
+	d := newTestDownloader(t)
+	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
+	startFakeWorker(t, d, id)
+	original := d.activeDownloads[id].done
+
+	d.scheduleDownload(id, false)
+
+	if d.activeDownloads[id].done != original {
+		t.Error("expected the running download to be left alone")
+	}
+}

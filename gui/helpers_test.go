@@ -51,6 +51,7 @@ func TestFormatBytes(t *testing.T) {
 		want  string
 	}{
 		{"bytes", 512, "512 B"},
+		{"bytes", -1, "unknown"},
 		{"kilobytes", 1024, "1.00 KB"},
 		{"fractional kilobytes", 1536, "1.50 KB"},
 		{"megabytes", 1024 * 1024, "1.00 MB"},

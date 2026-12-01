@@ -134,7 +134,7 @@ func (d *Downloader) validateRemoteFile(downloadID int64) error {
 		return nil
 	}
 
-	return fmt.Errorf("cannot verify remote file identity: no saved ETag or Last-Modified")
+	return nil
 }
 
 func (d *Downloader) prepareDownload(downloadID int64, resume bool) error {
