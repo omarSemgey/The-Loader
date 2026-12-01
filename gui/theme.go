@@ -52,7 +52,7 @@ func addStylesheet(display *gdk.Display, css string, priority uint) {
 func watchMatugenColors(display *gdk.Display) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
-		slog.Error("Could not find config directory:", err)
+		slog.Error("Could not find config directory", "err", err)
 		return
 	}
 
@@ -76,18 +76,18 @@ func watchMatugenColors(display *gdk.Display) {
 	// Watch the directory (not the file) so we also notice colors.css being created later
 	// and Matugen's write-then-rename updates.
 	if err := os.MkdirAll(gtkConfigDir, 0o755); err != nil {
-		slog.Error("Could not create GTK config directory:", err)
+		slog.Error("Could not create GTK config directory", "err", err)
 		return
 	}
 
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
-		slog.Error("Could not create Matugen file watcher:", err)
+		slog.Error("Could not create Matugen file watcher", "err", err)
 		return
 	}
 
 	if err := watcher.Add(gtkConfigDir); err != nil {
-		slog.Error("Could not watch Matugen config directory:", err)
+		slog.Error("Could not watch Matugen config directory", "err", err)
 		watcher.Close()
 		return
 	}
@@ -120,7 +120,7 @@ func watchMatugenColors(display *gdk.Display) {
 					return
 				}
 
-				slog.Error("Matugen file watcher error:", err)
+				slog.Error("Matugen file watcher error", "err", err)
 			}
 		}
 	}()

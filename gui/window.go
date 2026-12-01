@@ -2,6 +2,7 @@ package gui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"deedles.dev/tray"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
+	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
@@ -347,7 +349,12 @@ func (w *mainWindow) addDownload() {
 	}, func(err error) {
 		w.setInputEnabled(true)
 
+		
 		if err != nil {
+			if errors.Is(err, downloader.ErrCancelledByUser) {
+				w.status.clear();
+				return 
+			}
 			w.status.failed("Failed to add download", err)
 			return
 		}

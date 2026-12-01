@@ -145,17 +145,6 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 
 	action("Retry", "Retry requested", func() error { return h.retry(r.info.Info.ID) })
 
-	add("Restart", func() {
-		status.info("Restarting download...")
-
-		runAsync(func() error {
-			_, err := h.restart(r.info.Info.ID)
-			return err
-		}, func(err error) {
-			status.report(err, "Could not restart download", "Download restarted")
-		})
-	})
-
 	add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.updateURL, status) })
 	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(r.info.Info.ID) })
 	action("Open download directory", "Opening download directory", func() error { return h.openDirectory(r.info.Info.ID) })

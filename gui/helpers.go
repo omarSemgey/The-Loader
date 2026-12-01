@@ -141,6 +141,8 @@ func formatBytes(bytes int64) string {
 		return fmt.Sprintf("%.2f MB", float64(bytes)/(1024*1024))
 	case bytes >= 1024:
 		return fmt.Sprintf("%.2f KB", float64(bytes)/1024)
+	case bytes < 0:
+		return fmt.Sprintf("NAN")
 	default:
 		return fmt.Sprintf("%d B", bytes)
 	}

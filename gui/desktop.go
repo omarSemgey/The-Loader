@@ -31,7 +31,7 @@ func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
 		})),
 	)
 	if err != nil {
-		slog.Error("Could not create tray icon:", err)
+		slog.Error("Could not create tray icon", "err", err)
 		return nil
 	}
 
@@ -43,7 +43,7 @@ func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
 		})),
 	)
 	if err != nil {
-		slog.Error("Could not create tray menu:", err)
+		slog.Error("Could not create tray menu", "err", err)
 	}
 
 	return item
@@ -58,7 +58,7 @@ func restartApplication() {
 	args := append([]string{executable}, os.Args[1:]...)
 
 	if err := syscall.Exec(executable, args, os.Environ()); err != nil {
-		slog.Error("Failed to restart application:", err)
+		slog.Error("Failed to restart application", "err", err)
 	}
 }
 
