@@ -1,5 +1,6 @@
-
 package downloader
+
+import "errors"
 
 type FileConflictResolution int
 
@@ -8,6 +9,8 @@ const (
 	FileConflictKeepBoth
 	FileConflictCancel
 )
+
+var ErrCancelledByUser = errors.New("download cancelled by user")
 
 type FileConflictHandler func(filePath string) FileConflictResolution
 

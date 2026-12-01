@@ -3,10 +3,10 @@ package downloadmanager
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/omarSemgey/The-Loader/database"
-	"github.com/omarSemgey/The-Loader/downloader"
 )
 
 func (m *Manager) GetProgress(downloadID int64) (float64, error) {
@@ -55,68 +55,9 @@ func (m *Manager) RetryDownload(downloadID int64) error {
 		return err
 	}
 
-	return m.downloader.ResumeDownload(downloadID)
+	return m.downloader.ResumeDownload(downloadID, false)
 }
 
-func (m *Manager) RestartDownload(downloadID int64) (int64, error) {
-	if m.shuttingDown.Load() {
-		return 0, nil
-	}
-
-	err := m.downloader.PauseDownload(downloadID)
-
-	if err != nil {
-		return 0, err
-	}
-
-	download, err := m.db.GetDownload(downloadID)
-
-	if err != nil {
-		return 0, err
-	}
-
-	info := downloader.RequestInfo{
-		URL:       download.URL,
-		Referrer:  download.Referrer,
-		UserAgent: download.UserAgent,
-		Headers:   download.Headers,
-	}
-
-	credentials, err := m.downloader.Credentials.Get(downloadID)
-
-	if err != nil {
-		return 0, err
-	}
-
-	info.Cookie = credentials.Cookie
-	info.Authorization = credentials.Authorization
-
-	newDownloadID, err := m.AddDownloadWithInfo(info)
-
-	if err != nil {
-		return 0, err
-	}
-
-	err = m.db.SetDownloadFailed(downloadID)
-
-	if err != nil {
-		return 0, err
-	}
-	
-	err = os.Remove(download.FilePath)
-
-	if err != nil {
-		return 0, err
-	}
-
-	err = m.db.DeleteDownload(downloadID)
-
-	if err != nil {
-		return 0, err
-	}
-
-	return newDownloadID, nil
-}
 
 func (m *Manager) UpdateDownloadURL(downloadID int64, url string) error {
 	if m.shuttingDown.Load() {
@@ -173,10 +114,11 @@ func (m *Manager) DeleteFile(downloadID int64) error {
 		return err
 	}
 
-	err = m.downloader.Credentials.Delete(downloadID)
-	
-	if err != nil {
-		return err
+	if download.RequiresCredentials {
+		err := m.downloader.Credentials.Delete(download.ID)
+		if err != nil {
+			slog.Warn("Could not remove the saved cookies of a deleted download from the keyring.", "download", download.ID, "error", err)
+		}
 	}
 
 
@@ -194,16 +136,23 @@ func (m *Manager) DeleteDownload(downloadID int64) error {
 		return nil
 	}
 
-	err := m.downloader.PauseDownload(downloadID)
+	download, err := m.db.GetDownload(downloadID)
+	
+	if err != nil {
+		return  err
+	}
+
+	err = m.downloader.PauseDownload(downloadID)
 
 	if err != nil {
 		return err
 	}
-	
-	err = m.downloader.Credentials.Delete(downloadID)
 
-	if err != nil {
-		return err
+	if download.RequiresCredentials {
+		err := m.downloader.Credentials.Delete(download.ID)
+		if err != nil {
+			slog.Warn("Could not remove the saved cookies of a deleted download from the keyring.", "download", download.ID, "error", err)
+		}
 	}
 
 	return m.db.DeleteDownload(downloadID)

@@ -63,7 +63,6 @@ func main() {
 		downloadManager.DeleteDownload,
 		downloadManager.DeleteFile,
 		downloadManager.RetryDownload,
-		downloadManager.RestartDownload,
 		downloadManager.UpdateDownloadURL,
 		downloadManager.OpenFile,
 		downloadManager.OpenDownloadDirectory,

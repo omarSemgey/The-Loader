@@ -88,7 +88,7 @@ func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
 			}
 
 		case FileConflictCancel:
-			return 0, errors.New("download cancelled by user")
+			return 0, ErrCancelledByUser
 		}
 	}
 
@@ -160,7 +160,15 @@ func (d *Downloader) runDownload(ctx context.Context, downloadID int64, newDownl
 
 func (d *Downloader) startSequentialDownload(ctx context.Context, downloadID int64, info RequestInfo, file *os.File) error {
 	return d.retry(ctx, d.config.ChunkRetry, fmt.Sprintf("downloading %d", downloadID), downloadID, func() error {
-			err := d.sequentialDownload(info, downloadID, file, ctx)
+			err := rewind(file)
+
+			if err != nil{
+				return fmt.Errorf("rewind download file: %w", err)
+			}
+
+			d.monitor.ResetDownload(downloadID)
+
+			err = d.sequentialDownload(info, downloadID, file, ctx)
 
 			if err != nil {
 				return fmt.Errorf("downloading: %w", err)
@@ -501,16 +509,6 @@ func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newD
 				return fmt.Errorf("mark download as range unsupported: %w", err)
 			}
 
-			err = file.Truncate(0);
-			if  err != nil {
-				return fmt.Errorf("truncate partially downloaded file: %w", err)
-			}
-
-			_, err = file.Seek(0, io.SeekStart); 
-			if err != nil {
-				return fmt.Errorf("rewind download file: %w", err)
-			}
-
 			sequential = true
 			err = d.startSequentialDownload(ctx, downloadID, info, file)
 		}
@@ -611,4 +609,14 @@ func (r *countingReader) Read(p []byte) (int, error) {
     n, err := r.reader.Read(p)
     r.bytesRead += int64(n)
     return n, err
+}
+
+func rewind(file *os.File) error {
+	err := file.Truncate(0)
+	if err != nil {
+		return err
+	}
+
+	_, err = file.Seek(0, io.SeekStart)
+	return err
 }

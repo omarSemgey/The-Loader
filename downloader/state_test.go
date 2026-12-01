@@ -116,20 +116,9 @@ func TestValidateDownload(t *testing.T) {
 
 func TestPauseDownload(t *testing.T) {
 	d := newTestDownloader(t)
+	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
 
-	filePath := filepath.Join(t.TempDir(), "file.zip")
-	id := createTestDownload(t, d, filePath)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	done := make(chan struct{})
-
-	d.activeDownloads[id] = activeDownload{
-		ctx:    ctx,
-		cancel: cancel,
-		done: done,
-	}
+	ctx := startFakeWorker(t, d, id)
 
 	if err := d.PauseDownload(id); err != nil {
 		t.Fatalf("PauseDownload failed: %v", err)
@@ -155,16 +144,7 @@ func TestToggleDownloadActive(t *testing.T) {
 
 	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	done := make(chan struct{})
-
-	d.activeDownloads[id] = activeDownload{
-		ctx:    ctx,
-		cancel: cancel,
-		done: done,
-	}
+	ctx := startFakeWorker(t, d, id)
 
 	if err := d.ToggleDownload(id); err != nil {
 		t.Fatalf("ToggleDownload failed: %v", err)
@@ -172,5 +152,66 @@ func TestToggleDownloadActive(t *testing.T) {
 
 	if ctx.Err() != context.Canceled {
 		t.Error("expected ToggleDownload to cancel the active download")
+	}
+}
+
+func startFakeWorker(t *testing.T, d *Downloader, id int64) context.Context {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+
+	go func() {
+		<-ctx.Done()
+		close(done)
+	}()
+
+	d.activeDownloads[id] = activeDownload{
+		ctx:    ctx,
+		cancel: cancel,
+		done:   done,
+	}
+
+	t.Cleanup(cancel)
+
+	return ctx
+}
+
+func TestNeverStarted(t *testing.T) {
+	d := newTestDownloader(t)
+
+	existing := filepath.Join(t.TempDir(), "existing.zip")
+	if err := os.WriteFile(existing, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	freshID := createTestDownload(t, d, filepath.Join(t.TempDir(), "fresh.zip"))
+	withFileID := createTestDownload(t, d, existing)
+	withPartsID := createTestDownload(t, d, filepath.Join(t.TempDir(), "parts.zip"))
+
+	err := d.db.CreateDownloadParts(withPartsID, []database.DownloadPart{
+		{StartOffset: 0, EndOffset: 99},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name string
+		id   int64
+		want bool
+	}{
+		{"no file and no parts", freshID, true},
+		{"file on disk", withFileID, false},
+		{"parts without file", withPartsID, false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := d.neverStarted(test.id)
+			if err != nil || got != test.want {
+				t.Errorf("expected %v, got %v (error: %v)", test.want, got, err)
+			}
+		})
 	}
 }

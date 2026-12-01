@@ -5,7 +5,7 @@ const recentRequests = new Map();
 const REQUEST_MAX_AGE = 30_000;
 const MAX_RECENT_REQUESTS = 500;
 const REQUEST_PRUNE_INTERVAL = 10_000;
-const NATIVE_MESSAGE_TIMEOUT = 20_000;
+const NATIVE_MESSAGE_TIMEOUT = 120_000;
 
 const capturedHeaderNames = new Set([
     "authorization",

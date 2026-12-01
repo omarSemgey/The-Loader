@@ -22,50 +22,50 @@ func (d *Downloader) ToggleDownload(downloadID int64) error {
 		return d.PauseDownload(downloadID)
 	}
 
-	return d.ResumeDownload(downloadID)
+	return d.ResumeDownload(downloadID, true)
 }
 
 func (d *Downloader) PauseDownload(downloadID int64) error {
 	err := d.db.SetDownloadPaused(downloadID)
-
 	if err != nil {
 		return err
 	}
 
-	d.activeDownloadsMu.Lock()
-	download, exists := d.activeDownloads[downloadID]
-	d.activeDownloadsMu.Unlock()
-
-	if !exists {
-        return nil
-    }
-
-	download.cancel()
-	<-download.done
+	d.StopDownload(downloadID)
 
 	return nil
 }
 
-func (d *Downloader) ResumeDownload(downloadID int64) error {
-	err := d.prepareResume(downloadID)
-
+func (d *Downloader) ResumeDownload(downloadID int64, resume bool) error {
+	fresh, err := d.neverStarted(downloadID)
 	if err != nil {
 		return err
 	}
 
+	if fresh {
+		d.scheduleDownload(downloadID, true)
+		return nil
+	}
+
+	err = d.prepareDownload(downloadID, resume)
+
+	if err != nil {
+		return err
+	}
+	
 	d.scheduleDownload(downloadID, false)
 
 	return nil
 }
 
-func (d *Downloader) validateDownload(downloadID int64) error {
+func (d *Downloader) validateDownload(downloadID int64, resume bool) error {
 	download, err := d.db.GetDownload(downloadID)
 
 	if err != nil {
 		return err
 	}
 
-	if download.FileSize < 0 || !download.RangeSupported {
+	if resume && (download.FileSize < 0 || !download.RangeSupported) {
 		return fmt.Errorf("download %d is sequential", downloadID)
 	}
 
@@ -137,8 +137,8 @@ func (d *Downloader) validateRemoteFile(downloadID int64) error {
 	return fmt.Errorf("cannot verify remote file identity: no saved ETag or Last-Modified")
 }
 
-func (d *Downloader) prepareResume(downloadID int64) error {
-	err := d.validateDownload(downloadID)
+func (d *Downloader) prepareDownload(downloadID int64, resume bool) error {
+	err := d.validateDownload(downloadID, resume)
 
 	if err == nil {
 		err = d.validateRemoteFile(downloadID)
@@ -165,4 +165,36 @@ func fileExists(path string) (bool, error) {
 	}
 
 	return true, nil
+}
+
+func (d *Downloader) StopDownload(downloadID int64) {
+	d.activeDownloadsMu.Lock()
+	download, exists := d.activeDownloads[downloadID]
+	d.activeDownloadsMu.Unlock()
+
+	if !exists {
+		return
+	}
+
+	download.cancel()
+	<-download.done
+}
+
+func (d *Downloader) neverStarted(downloadID int64) (bool, error) {
+	download, err := d.db.GetDownload(downloadID)
+	if err != nil {
+		return false, err
+	}
+
+	exists, err := fileExists(download.FilePath)
+	if err != nil {
+		return false, err
+	}
+
+	parts, err := d.db.GetDownloadParts(downloadID)
+	if err != nil {
+		return false, err
+	}
+
+	return !exists && len(parts) == 0, nil
 }

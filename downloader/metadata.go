@@ -143,8 +143,6 @@ func (d *Downloader) getDownloadMetadataAttempt(ctx context.Context, info Reques
 			metadata.rangeSupported = false
 		}
 
-		metadata.rangeSupported = true
-
 	case http.StatusOK:
 		metadata.rangeSupported = false
 

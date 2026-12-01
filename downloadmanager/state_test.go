@@ -79,10 +79,6 @@ func TestStateMethodsAfterShutdown(t *testing.T) {
 		t.Errorf("RetryDownload: expected nil, got %v", err)
 	}
 
-	if id, err := m.RestartDownload(1); err != nil || id != 0 {
-		t.Errorf("RestartDownload: expected 0, nil; got %d, %v", id, err)
-	}
-
 	if err := m.UpdateDownloadURL(1, "https://example.com"); err != nil {
 		t.Errorf("UpdateDownloadURL: expected nil, got %v", err)
 	}

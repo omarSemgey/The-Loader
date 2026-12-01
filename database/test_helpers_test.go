@@ -43,4 +43,3 @@ func createTestDownload(t *testing.T, s *Store) int64 {
 
 	return id
 }
-

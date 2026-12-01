@@ -12,7 +12,7 @@ import (
 func TestRetrySuccess(t *testing.T) {
 	calls := 0
 
-	err := retry(context.Background(), RetryPolicy{}, "test", func() error {
+	err := runRetry(context.Background(), RetryPolicy{}, func() error {
 		calls++
 		return nil
 	})
@@ -30,7 +30,7 @@ func TestRetryPermanentError(t *testing.T) {
 	calls := 0
 	expectedErr := errors.New("permanent error")
 
-	err := retry(context.Background(), RetryPolicy{}, "test", func() error {
+	err := runRetry(context.Background(), RetryPolicy{}, func() error {
 		calls++
 		return expectedErr
 	})
@@ -52,7 +52,7 @@ func TestRetryTransientError(t *testing.T) {
 		MaxDelay:    time.Millisecond,
 	}
 
-	err := retry(context.Background(), policy, "test", func() error {
+	err := runRetry(context.Background(), policy, func() error {
 		calls++
 		return &StatusError{Code: 500}
 	})
@@ -78,7 +78,7 @@ func TestRetryTransientThenSuccess(t *testing.T) {
 		MaxDelay:    time.Millisecond,
 	}
 
-	err := retry(context.Background(), policy, "test", func() error {
+	err := runRetry(context.Background(), policy, func() error {
 		calls++
 
 		if calls < 3 {
@@ -107,7 +107,7 @@ func TestRetryOfflineUntilCanceled(t *testing.T) {
 		MaxDelay:  2 * time.Millisecond,
 	}
 
-	err := retry(ctx, policy, "test", func() error {
+	err := runRetry(ctx, policy, func() error {
 		calls++
 
 		if calls == 3 {
@@ -132,7 +132,7 @@ func TestRetryCanceledBeforeFirstAttempt(t *testing.T) {
 
 	calls := 0
 
-	err := retry(ctx, RetryPolicy{}, "test", func() error {
+	err := runRetry(ctx, RetryPolicy{}, func() error {
 		calls++
 		return context.DeadlineExceeded
 	})
@@ -143,5 +143,26 @@ func TestRetryCanceledBeforeFirstAttempt(t *testing.T) {
 
 	if calls != 0 {
 		t.Errorf("expected 0 call, got %d", calls)
+	}
+}
+
+func runRetry(ctx context.Context, policy RetryPolicy, op func() error) error {
+	return (&Downloader{}).retry(ctx, policy, "test", 0, op)
+}
+
+func TestRetryFallbackError(t *testing.T) {
+	calls := 0
+
+	err := runRetry(context.Background(), RetryPolicy{}, func() error {
+		calls++
+		return ErrBadRange
+	})
+
+	if !errors.Is(err, ErrFallbackToSequential) {
+		t.Fatalf("expected ErrFallbackToSequential, got %v", err)
+	}
+
+	if calls != 1 {
+		t.Errorf("expected 1 call, got %d", calls)
 	}
 }

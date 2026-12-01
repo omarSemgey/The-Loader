@@ -39,20 +39,30 @@ func TestGetDownloads(t *testing.T) {
 func TestGetRunningDownloads(t *testing.T) {
 	s := newTestStore(t)
 
-	firstID := createTestDownload(t, s)
-	createTestDownload(t, s)
+	downloadingID := createTestDownload(t, s)
+	queuedID := createTestDownload(t, s)
+	pausedID := createTestDownload(t, s)
 
-	if err := s.SetDownloadDownloading(firstID); err != nil {
+	if err := s.SetDownloadDownloading(downloadingID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.SetDownloadPaused(pausedID); err != nil {
 		t.Fatal(err)
 	}
 
 	downloads, err := s.GetRunningDownloads()
 	if err != nil {
-		t.Fatalf("GetRunningDownloads failed: %v", err)
+		t.Fatal(err)
 	}
 
-	if len(downloads) != 1 || downloads[0].ID != firstID {
-		t.Errorf("expected only download %d, got %+v", firstID, downloads)
+	got := map[int64]bool{}
+	for _, download := range downloads {
+		got[download.ID] = true
+	}
+
+	if len(got) != 2 || !got[downloadingID] || !got[queuedID] {
+		t.Errorf("expected downloads %d and %d, got %+v", downloadingID, queuedID, downloads)
 	}
 }
 

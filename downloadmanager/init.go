@@ -27,7 +27,7 @@ func (m *Manager) ResumeInterruptedDownloads() error {
 
     for _, download := range downloads {
 		go func() {
-			err := m.downloader.ResumeDownload(download.ID);
+			err := m.downloader.ResumeDownload(download.ID, true);
 			if err != nil {
 				slog.Error("Could not resume interrupted download", "download_id", download.ID, "error", err, )
 				err := m.db.SetDownloadFailed(download.ID)
