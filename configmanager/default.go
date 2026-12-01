@@ -14,7 +14,7 @@ var defaultValues = map[string]string{
 	"max_concurrent_downloads": "3",
 
 	"response_header_timeout": "20",
-	"limiter_burst":            "512000",
+	"limiter_burst":           "512000",
 
 	"initial_chunk_size": "4194304",
 	"min_chunk_size":     "1048576",

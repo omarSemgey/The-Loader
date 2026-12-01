@@ -2,7 +2,6 @@ package database
 
 import "testing"
 
-
 func TestCreateDownloadParts(t *testing.T) {
 	s := newTestStore(t)
 	id := createTestDownload(t, s)

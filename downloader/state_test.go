@@ -1,4 +1,3 @@
-
 package downloader
 
 import (
@@ -105,7 +104,7 @@ func TestValidateDownload(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			err := d.validateDownload(test.downloadID)
+			err := d.validateDownload(test.downloadID, true)
 
 			if (err != nil) != test.wantErr {
 				t.Errorf("expected error: %v, got: %v", test.wantErr, err)

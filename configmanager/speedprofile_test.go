@@ -1,4 +1,3 @@
-
 package configmanager
 
 import (
@@ -78,9 +77,9 @@ func TestCreateSpeedProfileInvalid(t *testing.T) {
 	manager, _ := newTestConfigManager(t)
 
 	tests := []struct {
-		name     string
+		name        string
 		profileName string
-		speed    int64
+		speed       int64
 	}{
 		{"empty name", "   ", 1000},
 		{"negative speed", "Fast", -1},
@@ -101,7 +100,7 @@ func TestSelectSpeedProfile(t *testing.T) {
 	if err := manager.CreateSpeedProfile("Slow", 1000); err != nil {
 		t.Fatal(err)
 	}
-	
+
 	if err := manager.CreateSpeedProfile("Fast", 5000); err != nil {
 		t.Fatal(err)
 	}

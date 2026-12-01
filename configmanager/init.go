@@ -3,8 +3,8 @@ package configmanager
 import "fmt"
 
 func (c *ConfigManager) InitConfigs() (*Config, error) {
-	 err := c.db.SetConfigDefaults(defaultValues);
-	 
+	err := c.db.SetConfigDefaults(defaultValues)
+
 	if err != nil {
 		return nil, fmt.Errorf("initialize config defaults: %w", err)
 	}
@@ -18,8 +18,8 @@ func (c *ConfigManager) InitConfigs() (*Config, error) {
 	configs, err := c.parseConfig(values)
 
 	if err != nil {
-        return nil, fmt.Errorf("parse config: %w", err)
-    }
+		return nil, fmt.Errorf("parse config: %w", err)
+	}
 
 	profiles, err := c.db.GetSpeedProfiles()
 
@@ -32,7 +32,7 @@ func (c *ConfigManager) InitConfigs() (*Config, error) {
 	c.config = &configs
 
 	err = validateConfig(configs)
-	
+
 	if err != nil {
 		return nil, err
 	}

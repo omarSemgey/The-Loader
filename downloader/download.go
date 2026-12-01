@@ -18,12 +18,12 @@ import (
 )
 
 type checkpointWriter struct {
-    destination    io.Writer
-    file           *os.File
-    db             *database.Store
-    partID         int64
-    offset         int64
-    lastCheckpoint int64
+	destination    io.Writer
+	file           *os.File
+	db             *database.Store
+	partID         int64
+	offset         int64
+	lastCheckpoint int64
 	checkpointSize int64
 }
 
@@ -104,7 +104,7 @@ func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
 		RequiresCredentials: info.Cookie != "" || info.Authorization != "",
 		Referrer:            info.Referrer,
 		UserAgent:           info.UserAgent,
-		Headers: info.Headers,
+		Headers:             info.Headers,
 	}
 
 	downloadID, err := d.db.CreateDownload(downloadData)
@@ -147,9 +147,9 @@ func (d *Downloader) runDownload(ctx context.Context, downloadID int64, newDownl
 		return errors.Join(err, stateErr)
 	}
 
-	err = d.db.SetDownloadCompleted(downloadID); 
+	err = d.db.SetDownloadCompleted(downloadID)
 
-	if  err != nil {
+	if err != nil {
 		return err
 	}
 
@@ -160,19 +160,19 @@ func (d *Downloader) runDownload(ctx context.Context, downloadID int64, newDownl
 
 func (d *Downloader) startSequentialDownload(ctx context.Context, downloadID int64, info RequestInfo, file *os.File) error {
 	return d.retry(ctx, d.config.ChunkRetry, fmt.Sprintf("downloading %d", downloadID), downloadID, func() error {
-			err := rewind(file)
+		err := rewind(file)
 
-			if err != nil{
-				return fmt.Errorf("rewind download file: %w", err)
-			}
+		if err != nil {
+			return fmt.Errorf("rewind download file: %w", err)
+		}
 
-			d.monitor.ResetDownload(downloadID)
+		d.monitor.ResetDownload(downloadID)
 
-			err = d.sequentialDownload(info, downloadID, file, ctx)
+		err = d.sequentialDownload(info, downloadID, file, ctx)
 
-			if err != nil {
-				return fmt.Errorf("downloading: %w", err)
-			}
+		if err != nil {
+			return fmt.Errorf("downloading: %w", err)
+		}
 
 		return nil
 	})
@@ -368,8 +368,8 @@ func (d *Downloader) downloadPart(ctx context.Context, download database.Downloa
 			position = max(position, nextPosition)
 
 			if err != nil {
-				committedBytes := max(int64(0), nextPosition - attemptStart)
-				discardedBytes := max(int64(0), bytesRead - committedBytes)
+				committedBytes := max(int64(0), nextPosition-attemptStart)
+				discardedBytes := max(int64(0), bytesRead-committedBytes)
 
 				d.monitor.SubtractDownloadBytes(download.ID, discardedBytes)
 
@@ -389,7 +389,7 @@ func (d *Downloader) downloadPart(ctx context.Context, download database.Downloa
 
 func (d *Downloader) fetchRange(ctx context.Context, download database.Download, partID int64, file *os.File, start, end int64, info RequestInfo) (int64, int64, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, info.URL, nil)
-	
+
 	if err != nil {
 		return start, 0, err
 	}
@@ -413,29 +413,28 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 	defer response.Body.Close()
 
 	switch response.StatusCode {
-		case http.StatusPartialContent:
-		case http.StatusOK:
-			return start, 0, ErrRangeIgnored
-		default:
-			return start, 0, &StatusError{Code: response.StatusCode}
+	case http.StatusPartialContent:
+	case http.StatusOK:
+		return start, 0, ErrRangeIgnored
+	default:
+		return start, 0, &StatusError{Code: response.StatusCode}
 	}
 
-	err = d.validateContentRange(response, start, end, download.FileSize);
-	
+	err = d.validateContentRange(response, start, end, download.FileSize)
+
 	if err != nil {
 		return start, 0, err
 	}
 
-
 	writer := &checkpointWriter{
-        destination:    io.NewOffsetWriter(file, start),
-        file:           file,
-        db:             d.db,
-        partID:         partID,
-        offset:         start,
-        lastCheckpoint: start,
+		destination:    io.NewOffsetWriter(file, start),
+		file:           file,
+		db:             d.db,
+		partID:         partID,
+		offset:         start,
+		lastCheckpoint: start,
 		checkpointSize: d.config.ProgressCheckpointSize,
-    }
+	}
 
 	limiterReader := newRateLimitedReader(ctx, response.Body, d.speedLimiter)
 	errorReader := bodyReader{limiterReader}
@@ -445,7 +444,6 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 		reader: monitorReader,
 	}
 
-	
 	expected := end - start + 1
 
 	_, copyErr := io.CopyN(writer, countReader, expected)
@@ -503,7 +501,7 @@ func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newD
 
 			d.monitor.ResetDownload(downloadID)
 
-			err = d.db.SetDownloadRangeUnsupported(downloadID); 
+			err = d.db.SetDownloadRangeUnsupported(downloadID)
 
 			if err != nil {
 				return fmt.Errorf("mark download as range unsupported: %w", err)
@@ -566,49 +564,49 @@ func (d *Downloader) calculateChunkSize(partSize int64, initialResponseTime time
 func (w *checkpointWriter) Write(p []byte) (int, error) {
 	n, err := w.destination.Write(p)
 	w.offset += int64(n)
- 
+
 	if err != nil {
 		return n, err
 	}
- 
-	if w.offset - w.lastCheckpoint >= w.checkpointSize {
+
+	if w.offset-w.lastCheckpoint >= w.checkpointSize {
 		_, err = w.checkpoint()
 	}
- 
+
 	return n, err
 }
- 
+
 func (w *checkpointWriter) checkpoint() (int64, error) {
 	if w.offset == w.lastCheckpoint {
 		return w.lastCheckpoint, nil
 	}
- 
+
 	err := w.file.Sync()
 
 	if err != nil {
 		return w.lastCheckpoint, fmt.Errorf("sync download file: %w", err)
 	}
- 
+
 	err = w.db.UpdateDownloadPart(w.partID, w.offset)
 
 	if err != nil {
 		return w.lastCheckpoint, fmt.Errorf("save download progress: %w", err)
 	}
- 
+
 	w.lastCheckpoint = w.offset
- 
+
 	return w.lastCheckpoint, nil
 }
 
 type countingReader struct {
-    reader    io.Reader
-    bytesRead int64
+	reader    io.Reader
+	bytesRead int64
 }
 
 func (r *countingReader) Read(p []byte) (int, error) {
-    n, err := r.reader.Read(p)
-    r.bytesRead += int64(n)
-    return n, err
+	n, err := r.reader.Read(p)
+	r.bytesRead += int64(n)
+	return n, err
 }
 
 func rewind(file *os.File) error {

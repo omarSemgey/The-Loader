@@ -1,4 +1,3 @@
-
 package database
 
 import (
@@ -10,7 +9,7 @@ type SpeedProfile struct {
 	ID               int64
 	Name             string
 	MaxDownloadSpeed int64
-	Selected bool
+	Selected         bool
 }
 
 func (s *Store) GetConfig() (map[string]string, error) {
@@ -79,7 +78,7 @@ func (s *Store) CreateSpeedProfile(profile SpeedProfile) (int64, error) {
 		INSERT INTO speed_profiles (name, max_download_speed)
 		VALUES (?, ?)
 	`, profile.Name, profile.MaxDownloadSpeed)
-	
+
 	if err != nil {
 		return 0, fmt.Errorf("create speed profile: %w", err)
 	}
@@ -130,46 +129,46 @@ func (s *Store) GetSpeedProfiles() ([]SpeedProfile, error) {
 }
 
 func (s *Store) SelectSpeedProfile(id int64) error {
-    tx, err := s.db.Begin()
-    if err != nil {
-        return fmt.Errorf("begin select speed profile transaction: %w", err)
-    }
-    defer tx.Rollback()
+	tx, err := s.db.Begin()
+	if err != nil {
+		return fmt.Errorf("begin select speed profile transaction: %w", err)
+	}
+	defer tx.Rollback()
 
 	_, err = tx.Exec(`
         UPDATE speed_profiles
         SET selected = FALSE
     `)
 
-    if  err != nil {
-        return fmt.Errorf("deselect speed profiles: %w", err)
-    }
+	if err != nil {
+		return fmt.Errorf("deselect speed profiles: %w", err)
+	}
 
-    result, err := tx.Exec(`
+	result, err := tx.Exec(`
         UPDATE speed_profiles
         SET selected = TRUE
         WHERE id = ?
     `, id)
 
-    if err != nil {
-        return fmt.Errorf("select speed profile: %w", err)
-    }
+	if err != nil {
+		return fmt.Errorf("select speed profile: %w", err)
+	}
 
-    affected, err := result.RowsAffected()
+	affected, err := result.RowsAffected()
 
-    if err != nil {
-        return fmt.Errorf("check selected speed profile: %w", err)
-    }
-	
-    if affected == 0 {
-        return fmt.Errorf("speed profile %d not found", id)
-    }
+	if err != nil {
+		return fmt.Errorf("check selected speed profile: %w", err)
+	}
 
-    if err := tx.Commit(); err != nil {
-        return fmt.Errorf("commit speed profile selection: %w", err)
-    }
+	if affected == 0 {
+		return fmt.Errorf("speed profile %d not found", id)
+	}
 
-    return nil
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit speed profile selection: %w", err)
+	}
+
+	return nil
 }
 
 func (s *Store) DeleteSpeedProfile(id int64) error {
@@ -210,7 +209,7 @@ func (s *Store) SetConfigDefaults(values map[string]string) error {
 	if err != nil {
 		return fmt.Errorf("prepare config defaults statement: %w", err)
 	}
-	
+
 	defer stmt.Close()
 
 	for key, value := range values {

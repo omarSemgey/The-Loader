@@ -11,16 +11,15 @@ import (
 	"github.com/omarSemgey/The-Loader/monitor"
 )
 
-
 type Manager struct {
 	db            *database.Store
 	configManager *configmanager.ConfigManager
 	downloader    *downloader.Downloader
 	monitor       *monitor.Monitor
-	events chan DownloadEvent
-	shuttingDown atomic.Bool
+	events        chan DownloadEvent
+	shuttingDown  atomic.Bool
 	fileConflicts chan FileConflictRequest
-	shutdownOnce sync.Once
+	shutdownOnce  sync.Once
 }
 
 func NewManager() (*Manager, error) {
@@ -54,7 +53,6 @@ func NewManager() (*Manager, error) {
 		monitor:       downloadMonitor,
 		events:        make(chan DownloadEvent, 128),
 		fileConflicts: make(chan FileConflictRequest),
-
 	}
 
 	downloader.SetDownloadFinishedCallback(manager.handleDownloadFinished)

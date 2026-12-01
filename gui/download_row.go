@@ -22,23 +22,23 @@ var stateClasses = map[string]string{
 	"completed":   "state-completed",
 	"failed":      "state-failed",
 	"error":       "state-failed",
-	"queued": "state-queued",
+	"queued":      "state-queued",
 }
 
 type downloadRow struct {
-    w     *mainWindow
-    info  DownloadInfo
-    state string
+	w     *mainWindow
+	info  DownloadInfo
+	state string
 
-    row      *gtk.ListBoxRow
-    card     *gtk.Box
-    name     *gtk.Label
-    chip     *gtk.Label
-    modeChip *gtk.Label
-    meta     *gtk.Label
-    progress *gtk.ProgressBar
-    toggle   *gtk.Button
-    popover  *gtk.Popover
+	row      *gtk.ListBoxRow
+	card     *gtk.Box
+	name     *gtk.Label
+	chip     *gtk.Label
+	modeChip *gtk.Label
+	meta     *gtk.Label
+	progress *gtk.ProgressBar
+	toggle   *gtk.Button
+	popover  *gtk.Popover
 }
 
 func newDownloadRow(w *mainWindow, info DownloadInfo) *downloadRow {

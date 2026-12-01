@@ -11,7 +11,7 @@ type SpeedProfile struct {
 	ID               int64
 	Name             string
 	MaxDownloadSpeed int64
-	Selected bool
+	Selected         bool
 }
 
 func convertSpeedProfiles(profiles []database.SpeedProfile) []SpeedProfile {
@@ -22,7 +22,7 @@ func convertSpeedProfiles(profiles []database.SpeedProfile) []SpeedProfile {
 			ID:               profile.ID,
 			Name:             profile.Name,
 			MaxDownloadSpeed: profile.MaxDownloadSpeed,
-			Selected: profile.Selected,
+			Selected:         profile.Selected,
 		})
 	}
 
@@ -43,7 +43,7 @@ func (c *ConfigManager) CreateSpeedProfile(name string, maxDownloadSpeed int64) 
 	}
 
 	dbProfile := database.SpeedProfile{
-		Name: name,
+		Name:             name,
 		MaxDownloadSpeed: maxDownloadSpeed,
 	}
 
@@ -54,9 +54,9 @@ func (c *ConfigManager) CreateSpeedProfile(name string, maxDownloadSpeed int64) 
 	}
 
 	profile := SpeedProfile{
-		Name: name,
+		Name:             name,
 		MaxDownloadSpeed: maxDownloadSpeed,
-		ID: id,
+		ID:               id,
 	}
 
 	c.config.SpeedProfiles = append(c.config.SpeedProfiles, profile)
@@ -68,36 +68,36 @@ func (c *ConfigManager) SelectSpeedProfile(profileID int64) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-    found := false
+	found := false
 
-    for i := range c.config.SpeedProfiles {
-        if c.config.SpeedProfiles[i].ID == profileID {
-            found = true
-        }
-    }
+	for i := range c.config.SpeedProfiles {
+		if c.config.SpeedProfiles[i].ID == profileID {
+			found = true
+		}
+	}
 
-    if !found {
-        return fmt.Errorf("speed profile %d not found", profileID)
-    }
+	if !found {
+		return fmt.Errorf("speed profile %d not found", profileID)
+	}
 
-	err := c.db.SelectSpeedProfile(profileID); 
+	err := c.db.SelectSpeedProfile(profileID)
 
-    if err != nil {
-        return fmt.Errorf("select speed profile: %w", err)
-    }
+	if err != nil {
+		return fmt.Errorf("select speed profile: %w", err)
+	}
 
-    for i := range c.config.SpeedProfiles {
-        c.config.SpeedProfiles[i].Selected = c.config.SpeedProfiles[i].ID == profileID
-    }
+	for i := range c.config.SpeedProfiles {
+		c.config.SpeedProfiles[i].Selected = c.config.SpeedProfiles[i].ID == profileID
+	}
 
-    return nil
+	return nil
 }
 
 func (c *ConfigManager) DeleteSpeedProfile(id int64) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	err := c.db.DeleteSpeedProfile(id);
-	
+	err := c.db.DeleteSpeedProfile(id)
+
 	if err != nil {
 		return fmt.Errorf("delete speed profile: %w", err)
 	}

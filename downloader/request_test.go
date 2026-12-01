@@ -1,4 +1,3 @@
-
 package downloader
 
 import (
@@ -60,19 +59,19 @@ func TestApplyHeaders(t *testing.T) {
 func TestSeparateSensitiveHeaders(t *testing.T) {
 	info := RequestInfo{
 		Headers: map[string]string{
-			"authorization":    "Bearer token",
-			"cookie":           "session=123",
-			"referer":          "https://example.com",
-			"user-agent":       "Firefox",
-			"accept":           "application/json",
-			"host":             "example.com",
-			"content-length":   "100",
-			"connection":       "keep-alive",
-			"accept-encoding":  "gzip",
-			"transfer-encoding": "chunked",
+			"authorization":       "Bearer token",
+			"cookie":              "session=123",
+			"referer":             "https://example.com",
+			"user-agent":          "Firefox",
+			"accept":              "application/json",
+			"host":                "example.com",
+			"content-length":      "100",
+			"connection":          "keep-alive",
+			"accept-encoding":     "gzip",
+			"transfer-encoding":   "chunked",
 			"proxy-authorization": "Basic token",
-			"upgrade":          "websocket",
-			"trailer":          "X-Checksum",
+			"upgrade":             "websocket",
+			"trailer":             "X-Checksum",
 		},
 	}
 

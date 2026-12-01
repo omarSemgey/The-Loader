@@ -34,10 +34,10 @@ import (
 var trayIconPNG []byte
 
 type DownloadInfo struct {
-    Info            database.Download
-    Progress        float64
-    Speed           int64
-    DownloadedBytes int64
+	Info            database.Download
+	Progress        float64
+	Speed           int64
+	DownloadedBytes int64
 }
 
 type SpeedProfile struct {

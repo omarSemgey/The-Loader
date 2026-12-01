@@ -1,4 +1,3 @@
-
 package downloader
 
 import (
@@ -21,9 +20,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "normal latency",
 			config: DownloaderConfig{
-				InitialChunkSize: 1024,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     1024,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -34,9 +33,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "high latency",
 			config: DownloaderConfig{
-				InitialChunkSize: 1024,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     1024,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -47,9 +46,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "low latency",
 			config: DownloaderConfig{
-				InitialChunkSize: 1024,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     1024,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -60,9 +59,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "maximum limit",
 			config: DownloaderConfig{
-				InitialChunkSize: 4096,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     4096,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -73,9 +72,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "minimum limit",
 			config: DownloaderConfig{
-				InitialChunkSize: 256,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     256,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -86,9 +85,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "smaller than chunk size",
 			config: DownloaderConfig{
-				InitialChunkSize: 1024,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     1024,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -99,9 +98,9 @@ func TestCalculateChunkSize(t *testing.T) {
 		{
 			name: "zero part size",
 			config: DownloaderConfig{
-				InitialChunkSize: 1024,
-				MinChunkSize:     256,
-				MaxChunkSize:     4096,
+				InitialChunkSize:     1024,
+				MinChunkSize:         256,
+				MaxChunkSize:         4096,
 				HighLatencyThreshold: time.Second,
 				LowLatencyThreshold:  100 * time.Millisecond,
 			},
@@ -128,12 +127,12 @@ func TestValidateContentRange(t *testing.T) {
 	d := &Downloader{}
 
 	tests := []struct {
-		name        string
+		name         string
 		contentRange string
-		start       int64
-		end         int64
-		total       int64
-		wantErr     bool
+		start        int64
+		end          int64
+		total        int64
+		wantErr      bool
 	}{
 		{"valid range", "bytes 0-99/1000", 0, 99, 1000, false},
 		{"wrong start", "bytes 1-99/1000", 0, 99, 1000, true},

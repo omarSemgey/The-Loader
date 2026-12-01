@@ -71,7 +71,7 @@ func (m *Monitor) GetTotalBytes() int64 {
 
 func (m *Monitor) RegisterDownload(downloadID, downloadedBytes, totalBytes int64) {
 	stats := &DownloadStats{
-		TotalBytes: totalBytes,
+		TotalBytes:    totalBytes,
 		previousBytes: downloadedBytes,
 		previousTime:  time.Now(),
 	}
@@ -125,7 +125,7 @@ func (m *Monitor) Run() {
 		currentBytes := m.GetTotalBytes()
 		currentTime := time.Now()
 
-		speed := CalculateSpeed(currentBytes-previousBytes, currentTime.Sub(previousTime), )
+		speed := CalculateSpeed(currentBytes-previousBytes, currentTime.Sub(previousTime))
 
 		m.currentSpeed.Store(int64(speed))
 
@@ -202,14 +202,14 @@ func (m *Monitor) updateDownloadSpeeds() {
 }
 
 func (m *Monitor) GetDownloadedBytes(downloadID int64) (int64, bool) {
-    value, exists := m.downloadStats.Load(downloadID)
-    if !exists {
-        return 0, false
-    }
+	value, exists := m.downloadStats.Load(downloadID)
+	if !exists {
+		return 0, false
+	}
 
-    stats := value.(*DownloadStats)
+	stats := value.(*DownloadStats)
 
-    return stats.DownloadedBytes.Load(), true
+	return stats.DownloadedBytes.Load(), true
 }
 
 func (m *Monitor) ResetDownload(downloadID int64) {
@@ -231,23 +231,23 @@ func (m *Monitor) ResetDownload(downloadID int64) {
 }
 
 func (m *Monitor) SubtractDownloadBytes(downloadID int64, bytes int64) {
-    if bytes <= 0 {
-        return
-    }
+	if bytes <= 0 {
+		return
+	}
 
-    value, exists := m.downloadStats.Load(downloadID)
-    if !exists {
-        return
-    }
+	value, exists := m.downloadStats.Load(downloadID)
+	if !exists {
+		return
+	}
 
-    stats := value.(*DownloadStats)
+	stats := value.(*DownloadStats)
 
-    for {
-        current := stats.DownloadedBytes.Load()
-        updated := max(int64(0), current-bytes)
+	for {
+		current := stats.DownloadedBytes.Load()
+		updated := max(int64(0), current-bytes)
 
-        if stats.DownloadedBytes.CompareAndSwap(current, updated) {
-            return
-        }
-    }
+		if stats.DownloadedBytes.CompareAndSwap(current, updated) {
+			return
+		}
+	}
 }

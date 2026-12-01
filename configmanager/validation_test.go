@@ -7,20 +7,20 @@ import (
 
 func validTestConfig() Config {
 	return Config{
-		MaxConnections:          8,
-		MaxConcurrentDownloads:  3,
-		LimiterBurst:            512000,
-		MinChunkSize:             1048576,
-		MaxChunkSize:             16777216,
-		ProgressCheckpointSize:   1048576,
-		MonitorInterval:          time.Second,
-		MetadataMaxAttempts:      3,
-		MetadataRetryBaseDelay:   500 * time.Millisecond,
-		MetadataRetryMaxDelay:    5 * time.Second,
-		ChunkMaxAttempts:         5,
-		ChunkRetryBaseDelay:      time.Second,
-		ChunkRetryMaxDelay:       30 * time.Second,
-		SpeedSmoothingAlpha:     0.3,
+		MaxConnections:         8,
+		MaxConcurrentDownloads: 3,
+		LimiterBurst:           512000,
+		MinChunkSize:           1048576,
+		MaxChunkSize:           16777216,
+		ProgressCheckpointSize: 1048576,
+		MonitorInterval:        time.Second,
+		MetadataMaxAttempts:    3,
+		MetadataRetryBaseDelay: 500 * time.Millisecond,
+		MetadataRetryMaxDelay:  5 * time.Second,
+		ChunkMaxAttempts:       5,
+		ChunkRetryBaseDelay:    time.Second,
+		ChunkRetryMaxDelay:     30 * time.Second,
+		SpeedSmoothingAlpha:    0.3,
 	}
 }
 

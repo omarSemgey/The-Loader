@@ -129,7 +129,6 @@ func (w *mainWindow) buildHeader() *gtk.HeaderBar {
 	header.PackStart(w.profileButton)
 	header.PackEnd(w.settingsButton)
 
-
 	w.settingsButton.SetVAlign(gtk.AlignCenter)
 	w.profileButton.SetVAlign(gtk.AlignCenter)
 	w.backButton.SetVAlign(gtk.AlignCenter)
@@ -212,21 +211,21 @@ func (w *mainWindow) newProfileItem(profile SpeedProfile) *gtk.Button {
 }
 
 func (w *mainWindow) selectSpeedProfile(id int64) {
-    w.profilePopover.Popdown()
-    w.profileButton.SetSensitive(false)
+	w.profilePopover.Popdown()
+	w.profileButton.SetSensitive(false)
 
-    runAsync(func() error {
-        return w.h.selectSpeedProfile(id)
-    }, func(err error) {
-        w.profileButton.SetSensitive(true)
+	runAsync(func() error {
+		return w.h.selectSpeedProfile(id)
+	}, func(err error) {
+		w.profileButton.SetSensitive(true)
 
-        if err != nil {
-            w.status.failed("Could not change speed profile", err)
-            return
-        }
+		if err != nil {
+			w.status.failed("Could not change speed profile", err)
+			return
+		}
 
-        w.updateProfileButton()
-    })
+		w.updateProfileButton()
+	})
 }
 
 // ---------- Pages ----------
@@ -349,11 +348,10 @@ func (w *mainWindow) addDownload() {
 	}, func(err error) {
 		w.setInputEnabled(true)
 
-		
 		if err != nil {
 			if errors.Is(err, downloader.ErrCancelledByUser) {
-				w.status.clear();
-				return 
+				w.status.clear()
+				return
 			}
 			w.status.failed("Failed to add download", err)
 			return

@@ -1,4 +1,3 @@
-
 package configmanager
 
 import "fmt"
@@ -49,7 +48,7 @@ func (c *ConfigManager) SetConfigValue(key, value string) error {
 		return err
 	}
 
-	err = c.db.SetConfigValue(key, value);
+	err = c.db.SetConfigValue(key, value)
 
 	if err != nil {
 		return fmt.Errorf("save config value %q: %w", key, err)

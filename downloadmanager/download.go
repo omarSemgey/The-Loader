@@ -22,29 +22,29 @@ func (m *Manager) AddDownloadWithInfo(info downloader.RequestInfo) (int64, error
 }
 
 func (m *Manager) GetDownloads() ([]DownloadInfo, error) {
-    if m.shuttingDown.Load() {
-        return nil, nil
-    }
+	if m.shuttingDown.Load() {
+		return nil, nil
+	}
 
-    downloads, err := m.db.GetDownloads()
-    if err != nil {
-        return nil, err
-    }
+	downloads, err := m.db.GetDownloads()
+	if err != nil {
+		return nil, err
+	}
 
-    result := make([]DownloadInfo, 0, len(downloads))
+	result := make([]DownloadInfo, 0, len(downloads))
 
-    for _, download := range downloads {
-        progress, _ := m.monitor.GetDownloadProgress(download.ID)
-        speed, _ := m.monitor.GetDownloadSpeed(download.ID)
-        downloadedBytes, _ := m.monitor.GetDownloadedBytes(download.ID)
+	for _, download := range downloads {
+		progress, _ := m.monitor.GetDownloadProgress(download.ID)
+		speed, _ := m.monitor.GetDownloadSpeed(download.ID)
+		downloadedBytes, _ := m.monitor.GetDownloadedBytes(download.ID)
 
-        result = append(result, DownloadInfo{
-            Info:            download,
-            Progress:        progress,
-            Speed:           speed,
-            DownloadedBytes: downloadedBytes,
-        })
-    }
+		result = append(result, DownloadInfo{
+			Info:            download,
+			Progress:        progress,
+			Speed:           speed,
+			DownloadedBytes: downloadedBytes,
+		})
+	}
 
-    return result, nil
+	return result, nil
 }

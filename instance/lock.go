@@ -17,7 +17,7 @@ func Acquire() (*os.File, error) {
 	lockPath := filepath.Join(runtimeDirectory, "the-loader.lock")
 
 	file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0600)
-	
+
 	if err != nil {
 		return nil, fmt.Errorf("open instance lock: %w", err)
 	}

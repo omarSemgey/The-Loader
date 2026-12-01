@@ -34,15 +34,15 @@ type statusBar struct {
 }
 
 func newStatusBar() *statusBar {
-    label := gtk.NewLabel("")
-    label.SetXAlign(0.5)
-    label.SetHAlign(gtk.AlignCenter)
-    label.SetWrap(true)
-    label.SetMaxWidthChars(75)
-    label.SetVisible(false)
-    label.AddCSSClass("status-banner")
+	label := gtk.NewLabel("")
+	label.SetXAlign(0.5)
+	label.SetHAlign(gtk.AlignCenter)
+	label.SetWrap(true)
+	label.SetMaxWidthChars(75)
+	label.SetVisible(false)
+	label.AddCSSClass("status-banner")
 
-    return &statusBar{label: label}
+	return &statusBar{label: label}
 }
 
 func (s *statusBar) info(text string) { s.show(text, false) }
@@ -129,7 +129,6 @@ func formatSpeed(bytesPerSecond int64) string {
 		return fmt.Sprintf("%d B/s", bytesPerSecond)
 	}
 }
-
 
 func formatBytes(bytes int64) string {
 	switch {

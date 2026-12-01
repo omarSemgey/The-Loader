@@ -37,10 +37,10 @@ func Serve(ctx context.Context, socketPath string, addDownload func(DownloadRequ
 	}
 
 	var (
-		connectionsMu       sync.Mutex
-		closed   bool
-		handlers sync.WaitGroup
-		conns    = make(map[net.Conn]struct{})
+		connectionsMu sync.Mutex
+		closed        bool
+		handlers      sync.WaitGroup
+		conns         = make(map[net.Conn]struct{})
 	)
 
 	stop := context.AfterFunc(ctx, func() {
@@ -57,7 +57,6 @@ func Serve(ctx context.Context, socketPath string, addDownload func(DownloadRequ
 
 	defer stop()
 	defer listener.Close()
-
 
 	slog.Info("The browser bridge is waiting for downloads from the extension.", "socket", socketPath)
 
@@ -102,9 +101,9 @@ func Serve(ctx context.Context, socketPath string, addDownload func(DownloadRequ
 }
 
 func handleConnection(conn net.Conn, addDownload func(DownloadRequest) (int64, error)) {
-    defer conn.Close()
+	defer conn.Close()
 
-    defer func() {
+	defer func() {
 		recovered := recover()
 
 		if recovered != nil {
@@ -112,7 +111,7 @@ func handleConnection(conn net.Conn, addDownload func(DownloadRequest) (int64, e
 		}
 	}()
 
-    var request DownloadRequest
+	var request DownloadRequest
 	err := json.NewDecoder(conn).Decode(&request)
 	if err != nil {
 		slog.Error("The browser extension sent a message that could not be read.", "error", err)
@@ -142,7 +141,7 @@ func handleConnection(conn net.Conn, addDownload func(DownloadRequest) (int64, e
 		return
 	}
 
-    slog.Info("Accepted a download from the browser.", "download", id, "address", logging.SafeURL(request.URL))
+	slog.Info("Accepted a download from the browser.", "download", id, "address", logging.SafeURL(request.URL))
 
 	sendResponse(conn, Response{
 		Accepted:   true,

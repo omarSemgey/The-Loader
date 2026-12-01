@@ -185,17 +185,17 @@ func parseContentRangeTotal(value string) (int64, bool) {
 }
 
 func verifyContentRange(value string) bool {
-    byteRange, _, ok := strings.Cut(strings.TrimSpace(value), "/")
-    if !ok {
-        return false
-    }
+	byteRange, _, ok := strings.Cut(strings.TrimSpace(value), "/")
+	if !ok {
+		return false
+	}
 
-    byteRange = strings.TrimPrefix(byteRange, "bytes ")
+	byteRange = strings.TrimPrefix(byteRange, "bytes ")
 
-    start, end, ok := strings.Cut(byteRange, "-")
-    if !ok {
-        return false
-    }
+	start, end, ok := strings.Cut(byteRange, "-")
+	if !ok {
+		return false
+	}
 
-    return start == "0" && end == "0"
+	return start == "0" && end == "0"
 }

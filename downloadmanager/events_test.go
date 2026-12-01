@@ -48,9 +48,9 @@ func TestPublishDownloadEvent(t *testing.T) {
 
 func TestHandleDownloadFinished(t *testing.T) {
 	tests := []struct {
-		name       string
-		completed  bool
-		wantType   DownloadEventType
+		name      string
+		completed bool
+		wantType  DownloadEventType
 	}{
 		{
 			name:      "completed download",

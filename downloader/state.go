@@ -52,7 +52,7 @@ func (d *Downloader) ResumeDownload(downloadID int64, resume bool) error {
 	if err != nil {
 		return err
 	}
-	
+
 	d.scheduleDownload(downloadID, false)
 
 	return nil

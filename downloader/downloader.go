@@ -44,7 +44,7 @@ type Downloader struct {
 	Credentials        *CredentialStore
 	onDownloadFinished DownloadFinishedCallback
 	workers            sync.WaitGroup
-	onFileConflict FileConflictHandler
+	onFileConflict     FileConflictHandler
 	ShuttingDown       bool
 }
 

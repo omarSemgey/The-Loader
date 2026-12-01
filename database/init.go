@@ -1,4 +1,3 @@
-
 package database
 
 import (
@@ -25,12 +24,12 @@ func InitDB(databasePath string) (*sql.DB, error) {
 	}).String()
 
 	db, err := sql.Open("sqlite", dsn)
-    
+
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 
-    err = db.Ping(); 
+	err = db.Ping()
 	if err != nil {
 		db.Close()
 		return nil, fmt.Errorf("ping database: %w", err)
@@ -38,15 +37,15 @@ func InitDB(databasePath string) (*sql.DB, error) {
 
 	err = InitSchema(db)
 
-	if err != nil{
+	if err != nil {
 		return nil, err
 	}
 
 	return db, nil
 }
 
-func InitSchema(db *sql.DB) error{
-	
+func InitSchema(db *sql.DB) error {
+
 	_, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS downloads (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,

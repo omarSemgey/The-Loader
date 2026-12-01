@@ -50,13 +50,13 @@ func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
 	go func() {
 		defer func() {
 			d.activeDownloadsMu.Lock()
-			download, exists := d.activeDownloads[downloadID]; 
+			download, exists := d.activeDownloads[downloadID]
 			if exists &&
-                download.done == done {
-                delete(d.activeDownloads, downloadID)
-            }
+				download.done == done {
+				delete(d.activeDownloads, downloadID)
+			}
 			d.activeDownloadsMu.Unlock()
-			
+
 			cancel()
 			close(done)
 			d.workers.Done()

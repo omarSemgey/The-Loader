@@ -58,7 +58,6 @@ func (m *Manager) RetryDownload(downloadID int64) error {
 	return m.downloader.ResumeDownload(downloadID, false)
 }
 
-
 func (m *Manager) UpdateDownloadURL(downloadID int64, url string) error {
 	if m.shuttingDown.Load() {
 		return nil
@@ -121,7 +120,6 @@ func (m *Manager) DeleteFile(downloadID int64) error {
 		}
 	}
 
-
 	err = os.Remove(download.FilePath)
 
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -137,9 +135,9 @@ func (m *Manager) DeleteDownload(downloadID int64) error {
 	}
 
 	download, err := m.db.GetDownload(downloadID)
-	
+
 	if err != nil {
-		return  err
+		return err
 	}
 
 	err = m.downloader.PauseDownload(downloadID)

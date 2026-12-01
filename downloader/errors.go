@@ -20,12 +20,12 @@ const (
 )
 
 var (
-	ErrBadRange     = errors.New("invalid Content-Range")
-	ErrShortBody    = errors.New("incomplete chunk")
-	ErrRangeIgnored = errors.New("server ignored Range request")
-	ErrStalled      = errors.New("download stalled: no data received")
+	ErrBadRange             = errors.New("invalid Content-Range")
+	ErrShortBody            = errors.New("incomplete chunk")
+	ErrRangeIgnored         = errors.New("server ignored Range request")
+	ErrStalled              = errors.New("download stalled: no data received")
 	ErrFallbackToSequential = errors.New("falling back to sequential download")
-	errBodyRead     = errors.New("reading response body")
+	errBodyRead             = errors.New("reading response body")
 )
 
 type StatusError struct{ Code int }

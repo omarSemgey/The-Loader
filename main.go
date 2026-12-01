@@ -1,13 +1,13 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"log"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"syscall"
-	"flag"
 
 	"context"
 	"os/signal"
@@ -46,7 +46,6 @@ func main() {
 
 	bridgeCtx, stopBridge := context.WithCancel(context.Background())
 	bridgeDone := make(chan error, 1)
-
 
 	go func() {
 		bridgeDone <- startServer(bridgeCtx, downloadManager)
@@ -105,7 +104,7 @@ func main() {
 	downloadManager.Shutdown()
 }
 
-func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) error{
+func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) error {
 	runtimeDirectory := os.Getenv("XDG_RUNTIME_DIR")
 
 	if runtimeDirectory == "" {

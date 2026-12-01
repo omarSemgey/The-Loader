@@ -82,8 +82,8 @@ func scanDownload(scanner rowScanner) (Download, error) {
 		return Download{}, err
 	}
 
-	err = json.Unmarshal([]byte(headersJSON), &download.Headers); 
-	
+	err = json.Unmarshal([]byte(headersJSON), &download.Headers)
+
 	if err != nil {
 		return Download{}, fmt.Errorf("decode download headers: %w", err)
 	}
@@ -355,17 +355,17 @@ func (s *Store) setDownloadState(downloadID int64, state DownloadState) error {
 }
 
 func (s *Store) UpdateDownloadURL(downloadID int64, url string) error {
-    result, err := s.db.Exec(`
+	result, err := s.db.Exec(`
         UPDATE downloads
         SET url = ?
         WHERE id = ?
     `, url, downloadID)
-	
-    if err != nil {
-        return fmt.Errorf("update URL of download %d: %w", downloadID, err)
-    }
 
-    return requireRowsAffected(result, fmt.Sprintf("download %d", downloadID))
+	if err != nil {
+		return fmt.Errorf("update URL of download %d: %w", downloadID, err)
+	}
+
+	return requireRowsAffected(result, fmt.Sprintf("download %d", downloadID))
 }
 
 func (s *Store) UpdateDownloadInfo(downloadID int64, info DownloadRequestInfo) error {
@@ -430,13 +430,13 @@ func (s *Store) DeleteDownload(downloadID int64) error {
 		return fmt.Errorf("delete download %d: %w", downloadID, err)
 	}
 
-	err = requireRowsAffected(result, fmt.Sprintf("download %d", downloadID)); 
+	err = requireRowsAffected(result, fmt.Sprintf("download %d", downloadID))
 
 	if err != nil {
 		return err
 	}
 
-	err = transaction.Commit(); 
+	err = transaction.Commit()
 	if err != nil {
 		return fmt.Errorf("commit deletion of download %d: %w", downloadID, err)
 	}

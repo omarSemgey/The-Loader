@@ -14,7 +14,7 @@ type Config struct {
 	InitialChunkSize int64
 	MinChunkSize     int64
 	MaxChunkSize     int64
-	
+
 	ProgressCheckpointSize int64
 
 	HighLatencyThreshold time.Duration

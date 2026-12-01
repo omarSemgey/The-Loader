@@ -13,40 +13,40 @@ import (
 )
 
 type DownloadInfo struct {
-    Info            database.Download
-    Progress        float64
-    Speed           int64
-    DownloadedBytes int64
+	Info            database.Download
+	Progress        float64
+	Speed           int64
+	DownloadedBytes int64
 }
 
 func (m *Manager) ResumeInterruptedDownloads() error {
-    downloads, err := m.db.GetRunningDownloads()
-    if err != nil {
-        return fmt.Errorf("get interrupted downloads: %w", err)
-    }
+	downloads, err := m.db.GetRunningDownloads()
+	if err != nil {
+		return fmt.Errorf("get interrupted downloads: %w", err)
+	}
 
-    for _, download := range downloads {
+	for _, download := range downloads {
 		go func() {
-			err := m.downloader.ResumeDownload(download.ID, true);
+			err := m.downloader.ResumeDownload(download.ID, true)
 			if err != nil {
-				slog.Error("Could not resume interrupted download", "download_id", download.ID, "error", err, )
+				slog.Error("Could not resume interrupted download", "download_id", download.ID, "error", err)
 				err := m.db.SetDownloadFailed(download.ID)
 				if err != nil {
-                    slog.Error("Could not mark download as failed", "download_id", download.ID, "error", err, )
-                }
+					slog.Error("Could not mark download as failed", "download_id", download.ID, "error", err)
+				}
 			}
 		}()
-    }
+	}
 
-    return nil
+	return nil
 }
 
-func initConfigs(configManager *configmanager.ConfigManager)(downloader.DownloaderConfig, monitor.MonitorConfig, error){
-    configs, err := configManager.InitConfigs()
+func initConfigs(configManager *configmanager.ConfigManager) (downloader.DownloaderConfig, monitor.MonitorConfig, error) {
+	configs, err := configManager.InitConfigs()
 
 	if err != nil {
-        return downloader.DownloaderConfig{}, monitor.MonitorConfig{}, err
-    }
+		return downloader.DownloaderConfig{}, monitor.MonitorConfig{}, err
+	}
 
 	monitorConfig := monitor.MonitorConfig{
 		Interval:       configs.MonitorInterval,
@@ -54,8 +54,8 @@ func initConfigs(configManager *configmanager.ConfigManager)(downloader.Download
 	}
 
 	downloadConfig := downloader.DownloaderConfig{
-        DownloadDirectory: configs.DownloadDirectory,
-        
+		DownloadDirectory: configs.DownloadDirectory,
+
 		MaxConnections:         configs.MaxConnections,
 		MaxConcurrentDownloads: configs.MaxConcurrentDownloads,
 		ResponseHeaderTimeout:  configs.ResponseHeaderTimeout,
@@ -65,7 +65,7 @@ func initConfigs(configManager *configmanager.ConfigManager)(downloader.Download
 		MinChunkSize:     configs.MinChunkSize,
 		MaxChunkSize:     configs.MaxChunkSize,
 
-        ProgressCheckpointSize: configs.ProgressCheckpointSize,
+		ProgressCheckpointSize: configs.ProgressCheckpointSize,
 
 		HighLatencyThreshold: configs.HighLatencyThreshold,
 		LowLatencyThreshold:  configs.LowLatencyThreshold,
@@ -82,12 +82,12 @@ func initConfigs(configManager *configmanager.ConfigManager)(downloader.Download
 		},
 	}
 
-    return downloadConfig, monitorConfig, nil
+	return downloadConfig, monitorConfig, nil
 }
 
-func (m *Manager) initSpeedLimits(){
-    profiles := m.configManager.GetSpeedProfiles()
-    
+func (m *Manager) initSpeedLimits() {
+	profiles := m.configManager.GetSpeedProfiles()
+
 	for _, profile := range profiles {
 		if profile.Selected {
 			m.downloader.SetMaxDownloadSpeed(profile.MaxDownloadSpeed)
@@ -123,42 +123,42 @@ func initDB() (*database.Store, error) {
 }
 
 func (m *Manager) InitProgress() error {
-    downloads, err := m.db.GetDownloads()
-    if err != nil {
-        return err
-    }
+	downloads, err := m.db.GetDownloads()
+	if err != nil {
+		return err
+	}
 
-    for _, download := range downloads {
-        var downloadedBytes int64
+	for _, download := range downloads {
+		var downloadedBytes int64
 
-        if download.RangeSupported {
-            parts, err := m.db.GetDownloadParts(download.ID)
-            if err != nil {
-                return fmt.Errorf(
-                    "get parts for download %d: %w",
-                    download.ID,
-                    err,
-                )
-            }
+		if download.RangeSupported {
+			parts, err := m.db.GetDownloadParts(download.ID)
+			if err != nil {
+				return fmt.Errorf(
+					"get parts for download %d: %w",
+					download.ID,
+					err,
+				)
+			}
 
-            for _, part := range parts {
-                downloadedBytes += part.CurrentOffset - part.StartOffset
-            }
-        } else {
-            fileInfo, err := os.Stat(download.FilePath)
-            if err == nil {
-                downloadedBytes = fileInfo.Size()
-            } else if !os.IsNotExist(err) {
-                return fmt.Errorf(
-                    "get file size for download %d: %w",
-                    download.ID,
-                    err,
-                )
-            }
-        }
+			for _, part := range parts {
+				downloadedBytes += part.CurrentOffset - part.StartOffset
+			}
+		} else {
+			fileInfo, err := os.Stat(download.FilePath)
+			if err == nil {
+				downloadedBytes = fileInfo.Size()
+			} else if !os.IsNotExist(err) {
+				return fmt.Errorf(
+					"get file size for download %d: %w",
+					download.ID,
+					err,
+				)
+			}
+		}
 
-        m.monitor.RegisterDownload( download.ID, downloadedBytes, download.FileSize, )
-    }
+		m.monitor.RegisterDownload(download.ID, downloadedBytes, download.FileSize)
+	}
 
-    return nil
+	return nil
 }

@@ -1,4 +1,3 @@
-
 package integration_test
 
 import (
@@ -96,7 +95,7 @@ func TestConcurrentDownloads(t *testing.T) {
 	}
 	t.Cleanup(manager.Shutdown)
 	handleFileConflicts(t, manager)
-	
+
 	firstID, err := manager.AddDownload(server.URL + "/first.bin")
 	if err != nil {
 		t.Fatalf("failed to add first download: %v", err)
