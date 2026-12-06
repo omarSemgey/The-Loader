@@ -86,7 +86,7 @@ func (d *Downloader) retry(ctx context.Context, policy RetryPolicy, task string,
 		default:
 			return err
 		}
-
+	
 		if sleepErr := sleep(ctx, wait); sleepErr != nil {
 			return sleepErr
 		}

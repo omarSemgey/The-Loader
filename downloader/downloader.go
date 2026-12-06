@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sync"
 	"time"
+	"crypto/tls"
 
 	"golang.org/x/time/rate"
 
@@ -48,16 +49,22 @@ type Downloader struct {
 	ShuttingDown       bool
 }
 
-func newHTTPClient(timeout time.Duration) *http.Client {
+func newHTTPClient(timeout time.Duration,  maxConcurrentDownloads int, maxConnections int) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.ResponseHeaderTimeout = timeout
+	transport.ForceAttemptHTTP2 = false
+	transport.TLSNextProto = map[string]func(string, *tls.Conn) http.RoundTripper{}
+	transport.TLSClientConfig = &tls.Config{NextProtos: []string{"http/1.1"}}
+	idleConnections := max(2, maxConnections*maxConcurrentDownloads)
+	transport.MaxIdleConnsPerHost = idleConnections
+	transport.MaxIdleConns = max(transport.MaxIdleConns, idleConnections)
 	return &http.Client{Transport: transport}
 }
 
 func NewDownloader(db *database.Store, downloadMonitor *monitor.Monitor, downloaderConfig DownloaderConfig) *Downloader {
 	return &Downloader{
 		db:              db,
-		client:          newHTTPClient(downloaderConfig.ResponseHeaderTimeout),
+		client:          newHTTPClient(downloaderConfig.ResponseHeaderTimeout, downloaderConfig.MaxConcurrentDownloads, downloaderConfig.MaxConnections),
 		activeDownloads: make(map[int64]activeDownload),
 		monitor:         downloadMonitor,
 		scheduler:       newScheduler(downloaderConfig.MaxConcurrentDownloads),
