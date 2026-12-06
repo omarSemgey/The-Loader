@@ -6,7 +6,7 @@ const REQUEST_MAX_AGE = 30_000;
 const MAX_RECENT_REQUESTS = 500;
 const REQUEST_PRUNE_INTERVAL = 10_000;
 const NATIVE_MESSAGE_TIMEOUT = 120_000;
-
+const MIN_DOWNLOAD_SIZE = 2 * 1024 * 1024;
 const capturedHeaderNames = new Set([
     "authorization",
     "accept",
@@ -14,7 +14,6 @@ const capturedHeaderNames = new Set([
     "origin"
 ]);
 
-// Count individual requests, not URL entries.
 function getRecentRequestCount() {
     let count = 0;
 
@@ -25,7 +24,6 @@ function getRecentRequestCount() {
     return count;
 }
 
-// Remove expired requests and enforce the global size limit.
 function pruneRecentRequests() {
     const now = Date.now();
 
@@ -63,7 +61,6 @@ function pruneRecentRequests() {
     }
 }
 
-// Add a request to its URL queue.
 function storeRecentRequest(url, request) {
     const requests = recentRequests.get(url) || [];
 
@@ -73,7 +70,6 @@ function storeRecentRequest(url, request) {
     pruneRecentRequests();
 }
 
-// Consume the oldest eligible request for a URL.
 function consumeRecentRequest(url, cookieStoreId) {
     pruneRecentRequests();
 
@@ -83,12 +79,10 @@ function consumeRecentRequest(url, cookieStoreId) {
         return null;
     }
 
-    // Prefer a request from the same Firefox container.
     let index = requests.findIndex(
         request => request.cookieStoreId === cookieStoreId
     );
 
-    // Fall back to FIFO when no exact container match exists.
     if (index === -1) {
         index = 0;
     }
@@ -102,10 +96,8 @@ function consumeRecentRequest(url, cookieStoreId) {
     return request;
 }
 
-// Periodically remove expired requests.
 setInterval(pruneRecentRequests, REQUEST_PRUNE_INTERVAL);
 
-// Capture outgoing request headers.
 browser.webRequest.onSendHeaders.addListener(
     (details) => {
         const headers = {};
@@ -121,9 +113,6 @@ browser.webRequest.onSendHeaders.addListener(
             }
         }
 
-        // Store even requests without captured headers.
-        // Otherwise, they could cause subsequent requests
-        // to receive the wrong authorization headers.
         storeRecentRequest(details.url, {
             headers,
             timestamp: Date.now(),
@@ -136,7 +125,6 @@ browser.webRequest.onSendHeaders.addListener(
     ["requestHeaders"]
 );
 
-// Send a message to the native host with a timeout.
 function sendNativeMessageWithTimeout(message) {
     return new Promise((resolve, reject) => {
         const timeoutId = setTimeout(() => {
@@ -159,10 +147,10 @@ function sendNativeMessageWithTimeout(message) {
     });
 }
 
-// Intercept Firefox downloads.
 browser.downloads.onCreated.addListener(async (item) => {
     if (item.byExtensionId === browser.runtime.id) return;
     if (pendingDownloads.has(item.id)) return;
+    if (item.fileSize >= 0 && item.fileSize < MIN_DOWNLOAD_SIZE) return;
 
     pendingDownloads.add(item.id);
 
@@ -176,7 +164,6 @@ browser.downloads.onCreated.addListener(async (item) => {
             return;
         }
 
-        // Consume synchronously, before any await.
         const capturedRequest = consumeRecentRequest(
             url.href,
             item.cookieStoreId

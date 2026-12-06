@@ -16,7 +16,7 @@ import (
 
 type downloadMetadata struct {
 	name                string
-	size                int64 // -1 means unknown
+	size                int64
 	rangeSupported      bool
 	etag                string
 	lastModified        string

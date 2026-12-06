@@ -46,14 +46,11 @@ func TestConcurrentDownloads(t *testing.T) {
 			return
 		}
 
-		// The metadata probe uses a Range header.
-		// Returning 200 tells the downloader to use sequential downloading.
 		if r.Header.Get("Range") != "" {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
 
-		// This is an actual download request.
 		actualRequests.Add(1)
 
 		active := activeRequests.Add(1)
@@ -106,7 +103,6 @@ func TestConcurrentDownloads(t *testing.T) {
 		t.Fatalf("failed to add second download: %v", err)
 	}
 
-	// Both actual download requests must overlap.
 	select {
 	case <-bothStarted:
 	case <-time.After(20 * time.Second):

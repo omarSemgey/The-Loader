@@ -1,16 +1,3 @@
-// Package gui is the GTK4 front end of The Loader.
-//
-// File layout:
-//
-//	gui.go           entry point (Run) and the callbacks it receives
-//	window.go        main window: header bar, pages, refresh loop
-//	download_row.go  one download card and its context menu
-//	settings.go      settings page
-//	dialogs.go       update-URL and file-conflict dialogs
-//	theme.go         stylesheet loading and Matugen live reload
-//	desktop.go       tray icon, notifications, restart
-//	helpers.go       small shared helpers
-//	assets/          style.css, fallback.css, tray-icon.png
 package gui
 
 import (
@@ -50,7 +37,6 @@ type SpeedProfile struct {
 	Selected         bool
 }
 
-// handlers bundles the callbacks the GUI uses to talk to the download manager.
 type handlers struct {
 	add                func(string) (int64, error)
 	toggle             func(int64) error

@@ -51,7 +51,6 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 			return
 		}
 
-		// Parse the requested byte range.
 		var start, end int
 		if _, err := fmt.Sscanf(rangeHeader, "bytes=%d-%d", &start, &end); err != nil {
 			http.Error(w, "invalid range", http.StatusBadRequest)
@@ -63,8 +62,6 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 			return
 		}
 
-		// Metadata retrieval probes the server with bytes=0-0.
-		// Respond successfully without counting this as a download attempt.
 		if rangeHeader == "bytes=0-0" {
 			w.Header().Set("Content-Range", fmt.Sprintf(
 				"bytes 0-0/%d", len(expectedContent),
@@ -75,7 +72,6 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 			return
 		}
 
-		// Fail exactly one actual chunk request.
 		if failedOnce.CompareAndSwap(false, true) {
 			failedRequests.Add(1)
 			http.Error(w, "temporary server failure", http.StatusServiceUnavailable)

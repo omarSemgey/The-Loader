@@ -21,12 +21,6 @@ var appCSS string
 
 var themeOnce sync.Once
 
-// applyTheme installs three stylesheets. Lowest to highest priority:
-//  1. fallback.css: a default for every named color the app uses
-//  2. Matugen's ~/.config/gtk-4.0/colors.css: overrides the defaults, live-reloaded
-//  3. style.css: the app's own rules, which only reference named colors
-//
-// A missing or incomplete colors.css therefore never breaks the UI; it just uses the fallbacks.
 func applyTheme() {
 	display := gdk.DisplayGetDefault()
 	if display == nil {
@@ -48,7 +42,6 @@ func addStylesheet(display *gdk.Display, css string, priority uint) {
 	gtk.StyleContextAddProviderForDisplay(display, provider, priority)
 }
 
-// watchMatugenColors loads colors.css (if it exists) and reloads it whenever Matugen rewrites it.
 func watchMatugenColors(display *gdk.Display) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -62,7 +55,6 @@ func watchMatugenColors(display *gdk.Display) {
 	provider := gtk.NewCSSProvider()
 	gtk.StyleContextAddProviderForDisplay(display, provider, gtk.STYLE_PROVIDER_PRIORITY_USER+1)
 
-	// A missing file leaves the provider empty, so the fallback palette stays in effect.
 	reload := func() {
 		if _, err := os.Stat(colorsPath); err != nil {
 			provider.LoadFromString("")
@@ -73,8 +65,6 @@ func watchMatugenColors(display *gdk.Display) {
 	}
 	reload()
 
-	// Watch the directory (not the file) so we also notice colors.css being created later
-	// and Matugen's write-then-rename updates.
 	if err := os.MkdirAll(gtkConfigDir, 0o755); err != nil {
 		slog.Error("Could not create GTK config directory", "err", err)
 		return
@@ -108,7 +98,6 @@ func watchMatugenColors(display *gdk.Display) {
 					continue
 				}
 
-				// Matugen can emit several events per write; reload once things settle.
 				if debounce != nil {
 					debounce.Stop()
 				}

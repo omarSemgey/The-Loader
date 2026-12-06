@@ -14,8 +14,6 @@ const (
 	mouseButtonSecondary = 3
 )
 
-// stateClasses maps a download state to the CSS class that colors its card.
-// Add your own states here; unlisted states keep the neutral look.
 var stateClasses = map[string]string{
 	"downloading": "state-downloading",
 	"paused":      "state-paused",
@@ -98,7 +96,6 @@ func (r *downloadRow) build() {
 	r.row.AddCSSClass("download-row")
 }
 
-// connectClicks wires left-click (open a finished download) and right-click (context menu).
 func (r *downloadRow) connectClicks() {
 	primary := gtk.NewGestureClick()
 	primary.SetButton(mouseButtonPrimary)
@@ -178,7 +175,6 @@ func (r *downloadRow) runAction(work func() error, okMessage string) {
 	runAsync(work, func(err error) { r.w.status.report(err, "Action failed", okMessage) })
 }
 
-// update refreshes the card from the latest download info.
 func (r *downloadRow) update(info DownloadInfo) {
 	r.info = info
 
@@ -218,7 +214,6 @@ func (r *downloadRow) update(info DownloadInfo) {
 
 }
 
-// applyState runs only when the state changes: it swaps the state class and the pause/resume button.
 func (r *downloadRow) applyState(state string) {
 	if class, ok := stateClasses[r.state]; ok {
 		r.card.RemoveCSSClass(class)
@@ -244,7 +239,6 @@ func (r *downloadRow) applyState(state string) {
 	}
 }
 
-// dispose must run before the row is removed: the popover is parented manually.
 func (r *downloadRow) dispose() {
 	r.popover.Unparent()
 }

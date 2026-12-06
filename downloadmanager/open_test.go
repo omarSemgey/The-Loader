@@ -29,7 +29,6 @@ printf '%s' "$1" > "$XDG_OPEN_OUTPUT"
 		t.Fatalf("openWithXDG failed: %v", err)
 	}
 
-	// openWithXDG starts the process asynchronously.
 	deadline := time.Now().Add(time.Second)
 	for time.Now().Before(deadline) {
 		data, err := os.ReadFile(outputFile)

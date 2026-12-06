@@ -14,7 +14,6 @@ import (
 )
 
 func TestDownload(t *testing.T) {
-	// Isolate application data and configuration from the real user environment.
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
@@ -34,7 +33,6 @@ func TestDownload(t *testing.T) {
 			return
 		}
 
-		// Deliberately ignore Range requests to exercise sequential downloading.
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(expectedContent)
 	}))
@@ -65,7 +63,6 @@ func TestDownload(t *testing.T) {
 		t.Fatal("expected a valid download ID")
 	}
 
-	// Wait for the download manager to report completion or failure.
 	timeout := time.After(20 * time.Second)
 
 	for {

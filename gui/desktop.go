@@ -14,8 +14,6 @@ import (
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
-// newTray creates the status-notifier icon. It returns nil if the tray is unavailable,
-// in which case closing the window quits the app instead of hiding it.
 func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
 	item, err := tray.New(
 		tray.ItemID("the-loader"),

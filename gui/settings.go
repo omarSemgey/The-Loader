@@ -11,7 +11,6 @@ import (
 	"github.com/omarSemgey/The-Loader/configmanager"
 )
 
-// settingSpec describes one editable config value.
 type settingSpec struct {
 	key   string
 	title string
@@ -37,8 +36,6 @@ const (
 	kibibytesToBytes      = 1024.0
 )
 
-// newSettingsPage builds the page from the current config.
-// It is rebuilt each time it is opened.
 func newSettingsPage(h *handlers, status *statusBar) *gtk.Box {
 	config := h.getConfig()
 
@@ -244,8 +241,6 @@ func settingsGroups(c configmanager.Config) []settingsGroup {
 	}
 }
 
-// convertSettingValue converts a user-facing value into the unit expected
-// by the config manager.
 func convertSettingValue(spec settingSpec, value string) (string, error) {
 	if spec.scale == 0 || spec.scale == 1 {
 		return value, nil
@@ -282,7 +277,6 @@ func newSection(title string) *gtk.Box {
 	return section
 }
 
-// newGroup is a rounded card whose settings-row children are separated by thin dividers.
 func newGroup() *gtk.Box {
 	group := gtk.NewBox(gtk.OrientationVertical, 0)
 	group.AddCSSClass("settings-group")

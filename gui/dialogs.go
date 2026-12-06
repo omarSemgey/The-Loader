@@ -10,7 +10,6 @@ import (
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
-// newDialogWindow creates a modal window over parent and returns it with its content box.
 func newDialogWindow(parent *gtk.ApplicationWindow, title string, width int) (*gtk.Window, *gtk.Box) {
 	dialog := gtk.NewWindow()
 	dialog.SetTitle(title)
@@ -134,7 +133,6 @@ func showFileConflictDialog(parent *gtk.ApplicationWindow, request downloadmanag
 		choice("Keep Both", "primary-action", downloader.FileConflictKeepBoth),
 	))
 
-	// Closing the window any other way counts as cancelling.
 	dialog.ConnectCloseRequest(func() bool {
 		respond(downloader.FileConflictCancel)
 		return false

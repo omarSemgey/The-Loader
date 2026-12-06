@@ -24,23 +24,20 @@ const (
 type mainWindow struct {
 	app      *gtk.Application
 	window   *gtk.ApplicationWindow
-	trayItem *tray.Item // nil when no system tray is available
+	trayItem *tray.Item
 	h        *handlers
 
-	// Header bar
 	title          *gtk.Label
 	backButton     *gtk.Button
 	settingsButton *gtk.Button
 	profileButton  *gtk.Button
 	profilePopover *gtk.Popover
 
-	// Pages
 	stack          *gtk.Stack
 	settingsScroll *gtk.ScrolledWindow
-	status         *statusBar // downloads page
+	status         *statusBar 
 	settingsStatus *statusBar
 
-	// Downloads page
 	urlEntry  *gtk.Entry
 	addButton *gtk.Button
 	list      *gtk.ListBox
@@ -98,7 +95,6 @@ func newMainWindow(
 	return w
 }
 
-// ---------- Header ----------
 
 func (w *mainWindow) buildHeader() *gtk.HeaderBar {
 	w.title = gtk.NewLabel("The Loader")
@@ -183,7 +179,6 @@ func (w *mainWindow) showProfileMenu() {
 	w.profilePopover.Popup()
 }
 
-// newProfileItem builds a menu entry: check mark (kept as a blank column when unselected), name, speed.
 func (w *mainWindow) newProfileItem(profile SpeedProfile) *gtk.Button {
 	check := gtk.NewImageFromIconName("object-select-symbolic")
 	if !profile.Selected {
@@ -228,7 +223,6 @@ func (w *mainWindow) selectSpeedProfile(id int64) {
 	})
 }
 
-// ---------- Pages ----------
 
 func (w *mainWindow) buildPages() *gtk.Stack {
 	w.stack = gtk.NewStack()
@@ -315,7 +309,6 @@ func (w *mainWindow) openSettings() {
 	w.showPage(pageSettings)
 }
 
-// showPage switches the stack and adjusts the header bar to match.
 func (w *mainWindow) showPage(name string) {
 	onSettings := name == pageSettings
 
@@ -331,7 +324,6 @@ func (w *mainWindow) showPage(name string) {
 	}
 }
 
-// ---------- Downloads ----------
 
 func (w *mainWindow) addDownload() {
 	url := strings.TrimSpace(w.urlEntry.Text())
@@ -382,7 +374,6 @@ func (w *mainWindow) refreshLoop(ctx context.Context) {
 	}
 }
 
-// refresh loads the downloads off the UI thread; overlapping refreshes are skipped.
 func (w *mainWindow) refresh() {
 	if !w.refreshing.CompareAndSwap(false, true) {
 		return
@@ -400,7 +391,6 @@ func (w *mainWindow) refresh() {
 
 func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 	if err != nil {
-		// Report once, not on every tick while it keeps failing.
 		if !w.loadFailed {
 			w.status.failed("Failed to load downloads", err)
 			w.loadFailed = true
@@ -439,7 +429,6 @@ func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 	}
 }
 
-// ---------- Background listeners ----------
 
 func (w *mainWindow) listen(ctx context.Context, events <-chan downloadmanager.DownloadEvent, conflicts <-chan downloadmanager.FileConflictRequest) {
 	go func() {

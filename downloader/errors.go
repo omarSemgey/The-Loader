@@ -12,11 +12,11 @@ import (
 type Kind int
 
 const (
-	KindPermanent Kind = iota // retrying won't help (zero value, so unknown errors fail loudly)
-	KindTransient             // worth retrying with backoff
+	KindPermanent Kind = iota
+	KindTransient            
 	KindOffline
-	KindCanceled // paused/cancelled by the user, not a failure
-	KindFallback // ranged downloading can't be trusted on this server: redo it as one sequential download
+	KindCanceled
+	KindFallback
 )
 
 var (

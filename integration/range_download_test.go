@@ -108,7 +108,6 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 			return
 		}
 
-		// The initial metadata probe requests exactly byte 0.
 		if start == 0 && end == 0 {
 			w.Header().Set("Content-Range", fmt.Sprintf(
 				"bytes 0-0/%d",
@@ -131,8 +130,6 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 		w.Header().Set("Content-Length", fmt.Sprint(end-start+1))
 		w.WriteHeader(http.StatusPartialContent)
 
-		// During the initial download, send some data and then wait
-		// for the manager to cancel the request when pausing.
 		if blockInitialRequests.Load() {
 			partialSize := 64 * 1024
 			if end-start+1 < partialSize {
@@ -172,14 +169,12 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 		t.Fatalf("failed to add download: %v", err)
 	}
 
-	// Wait until the server has started sending an actual chunk.
 	select {
 	case <-started:
 	case <-time.After(15 * time.Second):
 		t.Fatal("timed out waiting for chunk download to start")
 	}
 
-	// Wait until the monitor has observed downloaded bytes.
 	waitForRangeTestCondition(t, 10*time.Second, func() bool {
 		progress, err := manager.GetProgress(downloadID)
 		return err == nil && progress > 0
@@ -189,10 +184,8 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 		t.Fatalf("failed to pause download: %v", err)
 	}
 
-	// Allow subsequent requests to complete normally after resuming.
 	blockInitialRequests.Store(false)
 
-	// Confirm that the downloader actually cancelled its active requests.
 	select {
 	case <-cancelled:
 	case <-time.After(10 * time.Second):

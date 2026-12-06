@@ -121,7 +121,6 @@ func TestUpdateDownloadSpeeds(t *testing.T) {
 	value, _ := monitor.downloadStats.Load(int64(1))
 	stats := value.(*DownloadStats)
 
-	// Make the previous measurement old enough to produce a measurable speed.
 	stats.previousTime = time.Now().Add(-time.Second)
 
 	monitor.updateDownloadSpeeds()

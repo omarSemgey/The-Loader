@@ -10,7 +10,6 @@ import (
 
 const statusTimeout = 6 * time.Second
 
-// onUI schedules fn on the GTK main loop. Safe to call from any goroutine.
 func onUI(fn func()) {
 	glib.IdleAdd(func() bool {
 		fn()
@@ -18,7 +17,6 @@ func onUI(fn func()) {
 	})
 }
 
-// runAsync runs work on a goroutine and hands its error to done on the UI thread.
 func runAsync(work func() error, done func(error)) {
 	go func() {
 		err := work()
@@ -26,8 +24,6 @@ func runAsync(work func() error, done func(error)) {
 	}()
 }
 
-// statusBar is a banner that shows one message at a time and hides itself after a while.
-// Only touch it from the UI thread.
 type statusBar struct {
 	label      *gtk.Label
 	generation int
@@ -51,7 +47,6 @@ func (s *statusBar) clear() { s.show("", false) }
 
 func (s *statusBar) failed(prefix string, err error) { s.show(prefix+": "+err.Error(), true) }
 
-// report shows okMessage on success, or "<failPrefix>: <err>" on failure.
 func (s *statusBar) report(err error, failPrefix, okMessage string) {
 	if err != nil {
 		s.failed(failPrefix, err)
@@ -87,7 +82,6 @@ func (s *statusBar) show(text string, isError bool) {
 	})
 }
 
-// newMenuPopover returns a popover (parented to parent) and the vertical box that holds its items.
 func newMenuPopover(parent gtk.Widgetter) (*gtk.Popover, *gtk.Box) {
 	menu := gtk.NewBox(gtk.OrientationVertical, 2)
 
@@ -98,7 +92,6 @@ func newMenuPopover(parent gtk.Widgetter) (*gtk.Popover, *gtk.Box) {
 	return popover, menu
 }
 
-// newMenuItem builds a flat, left-aligned popover entry.
 func newMenuItem(label string, onClick func()) *gtk.Button {
 	text := gtk.NewLabel(label)
 	text.SetXAlign(0)
