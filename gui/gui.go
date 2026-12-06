@@ -21,6 +21,7 @@ import (
 	"image"
 	_ "image/png"
 	"os"
+	"time"
 
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
@@ -34,10 +35,12 @@ import (
 var trayIconPNG []byte
 
 type DownloadInfo struct {
-	Info            database.Download
-	Progress        float64
-	Speed           int64
+	Info database.Download
+	Progress float64
+	Speed int64
 	DownloadedBytes int64
+	ETA time.Duration
+	ETAAvailable bool
 }
 
 type SpeedProfile struct {

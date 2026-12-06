@@ -146,3 +146,30 @@ func formatBytes(bytes int64) string {
 		return fmt.Sprintf("%d B", bytes)
 	}
 }
+
+func formatETA(eta time.Duration) string {
+    if eta < 0 {
+        eta = 0
+    }
+
+    seconds := int64(eta.Seconds())
+
+    weeks := seconds / (7 * 24 * 3600)
+    days := (seconds % (7 * 24 * 3600)) / (24 * 3600)
+    hours := (seconds % (24 * 3600)) / 3600
+    minutes := (seconds % 3600) / 60
+    remainingSeconds := seconds % 60
+
+    switch {
+    case weeks > 0:
+        return fmt.Sprintf("%dw %dd left", weeks, days)
+    case days > 0:
+        return fmt.Sprintf("%dd %dh left", days, hours)
+    case hours > 0:
+        return fmt.Sprintf("%dh %dm left", hours, minutes)
+    case minutes > 0:
+        return fmt.Sprintf("%dm %ds left", minutes, remainingSeconds)
+    default:
+        return fmt.Sprintf("%ds left", remainingSeconds)
+    }
+}

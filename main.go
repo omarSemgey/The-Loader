@@ -73,13 +73,14 @@ func main() {
 			}
 
 			result := make([]gui.DownloadInfo, 0, len(downloads))
-
 			for _, download := range downloads {
 				result = append(result, gui.DownloadInfo{
 					Info:            download.Info,
 					Progress:        download.Progress,
 					Speed:           download.Speed,
 					DownloadedBytes: download.DownloadedBytes,
+					ETA:             download.ETA,
+					ETAAvailable:    download.ETAAvailable,
 				})
 			}
 

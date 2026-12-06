@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/omarSemgey/The-Loader/configmanager"
 	"github.com/omarSemgey/The-Loader/database"
@@ -17,6 +18,8 @@ type DownloadInfo struct {
 	Progress        float64
 	Speed           int64
 	DownloadedBytes int64
+	ETA time.Duration
+	ETAAvailable bool
 }
 
 func (m *Manager) ResumeInterruptedDownloads() error {

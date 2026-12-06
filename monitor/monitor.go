@@ -257,3 +257,31 @@ func (m *Monitor) SubtractDownloadBytes(downloadID int64, bytes int64) {
 		}
 	}
 }
+
+func (m *Monitor) GetDownloadETA(downloadID int64) (time.Duration, bool) {
+    value, exists := m.downloadStats.Load(downloadID)
+    if !exists {
+        return 0, false
+    }
+
+    stats := value.(*DownloadStats)
+
+    if stats.TotalBytes <= 0 {
+        return 0, false
+    }
+
+    remaining := max(int64(0), stats.TotalBytes-stats.DownloadedBytes.Load())
+
+    if remaining == 0 {
+        return 0, true
+    }
+
+    speed := stats.CurrentSpeed.Load()
+    if speed <= 0 {
+        return 0, false
+    }
+
+    seconds := float64(remaining) / float64(speed)
+
+    return time.Duration(seconds * float64(time.Second)), true
+}

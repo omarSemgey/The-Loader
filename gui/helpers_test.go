@@ -1,6 +1,9 @@
 package gui
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestFormatSpeed(t *testing.T) {
 	tests := []struct {
@@ -68,4 +71,28 @@ func TestFormatBytes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFormatETA(t *testing.T) {
+    tests := []struct {
+        name string
+        eta  time.Duration
+        want string
+    }{
+        {"seconds", 45 * time.Second, "45s left"},
+        {"minutes", 2*time.Minute + 30*time.Second, "2m 30s left"},
+        {"hours", 2*time.Hour + 15*time.Minute, "2h 15m left"},
+        {"days", 2*24*time.Hour + 8*time.Hour, "2d 8h left"},
+        {"weeks", 3*7*24*time.Hour + 2*24*time.Hour, "3w 2d left"},
+        {"zero", 0, "0s left"},
+        {"negative", -time.Second, "0s left"},
+    }
+
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            if got := formatETA(tt.eta); got != tt.want {
+                t.Errorf("formatETA(%v) = %q, want %q", tt.eta, got, tt.want)
+            }
+        })
+    }
 }

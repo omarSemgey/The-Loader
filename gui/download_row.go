@@ -196,7 +196,11 @@ func (r *downloadRow) update(info DownloadInfo) {
 	)
 
 	if string(info.Info.State) == "downloading" {
-		meta += "  ·  " + formatSpeed(info.Speed)
+    meta += "  ·  " + formatSpeed(info.Speed)
+
+		if info.ETAAvailable {
+			meta += "  ·  " + formatETA(info.ETA)
+		}
 	}
 
 	r.meta.SetText(meta)
