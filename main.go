@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -23,11 +24,30 @@ import (
 func main() {
 	startMinimized := flag.Bool("minimized", false, "Start minimized to the system tray")
 	flag.Parse()
+	
 	lock, err := instance.Acquire()
 	if err != nil {
+		if errors.Is(err, instance.ErrAlreadyRunning) {
+			if notifyErr := instance.NotifyExisting(); notifyErr != nil {
+				log.Fatal(notifyErr)
+			}
+			return
+		}
+
 		log.Fatal(err)
 	}
 	defer lock.Close()
+	defer os.Remove(filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "the-loader-instance.sock"))
+
+	showRequests := make(chan struct{}, 1)
+
+	instanceListener, err := instance.StartServer(showRequests)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+	
+	defer instanceListener.Close()
 
 	closeLogging, err := logging.Setup("the-loader")
 	if err != nil {
@@ -94,6 +114,7 @@ func main() {
 		downloadManager.UpdateConfigValue,
 		downloadManager.CreateSpeedProfile,
 		downloadManager.DeleteSpeedProfile,
+		showRequests,
 	)
 
 	stopBridge()

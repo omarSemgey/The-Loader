@@ -73,6 +73,7 @@ func Run(
 	onUpdateConfigValue func(string, string) error,
 	onCreateSpeedProfile func(string, int64) error,
 	onDeleteSpeedProfile func(int64) error,
+	showRequests <-chan struct{},
 ) {
 	h := &handlers{
 		add:                onAdd,
@@ -109,6 +110,19 @@ func Run(
 
 		win = newMainWindow(ctx, app, h, trayIcon, onDownloadEvents, onFileConflicts, startMinimized)
 	})
+
+	go func() {
+		for range showRequests {
+			onUI(func() {
+				if win == nil {
+					return
+				}
+
+				win.window.Present()
+				win.urlEntry.GrabFocus()
+			})
+		}
+	}()
 
 	app.Run([]string{os.Args[0]})
 
