@@ -1,0 +1,55 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Arch package
+        run: |
+          docker run --rm \
+            -e _commit="${GITHUB_SHA}" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace \
+            archlinux:latest \
+            bash -euo pipefail -c '
+              pacman -Syu --noconfirm --needed \
+                base-devel \
+                git \
+                go \
+                gtk4 \
+                xdg-utils \
+                pkgconf \
+                gobject-introspection
+
+              useradd -m builder
+              chown -R builder:builder /workspace
+
+              su builder -c \
+                "env _commit=${_commit} makepkg --cleanbuild --clean --nodeps --noconfirm"
+            '
+
+      - name: Generate checksums
+        run: |
+          sha256sum *.pkg.tar.zst > SHA256SUMS
+          ls -lh *.pkg.tar.zst SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            *.pkg.tar.zst
+            SHA256SUMS

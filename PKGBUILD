@@ -12,7 +12,7 @@ makedepends=('git' 'go' 'pkgconf' 'gobject-introspection')
 optdepends=('gnome-keyring: stores cookies/auth headers of downloads (any Secret Service provider works)')
 provides=('the-loader')
 conflicts=('the-loader')
-source=("$pkgname::git+$url.git")
+source=("$pkgname::git+$url.git${_commit:+#commit=$_commit}")
 sha256sums=('SKIP')
 
 pkgver() {
