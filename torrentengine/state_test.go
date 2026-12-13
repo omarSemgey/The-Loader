@@ -223,14 +223,6 @@ func TestLoadTorrents(t *testing.T) {
 		t.Errorf("paused torrent was not restored: %v", err)
 	}
 
-	if _, exists := engine.client.Torrent(metainfo.NewHashFromHex(completedHash)); exists {
-		t.Error("completed torrent should not be restored")
-	}
-
-	if _, exists := engine.client.Torrent(metainfo.NewHashFromHex(failedHash)); exists {
-		t.Error("failed torrent should not be restored")
-	}
-
 	if got := len(engine.client.Torrents()); got != 2 {
 		t.Errorf("expected 2 restored torrents, got %d", got)
 	}

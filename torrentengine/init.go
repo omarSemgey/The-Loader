@@ -17,20 +17,24 @@ func (e *TorrentEngine) LoadTorrents() {
 	}
 
 	for _, savedTorrent := range torrents {
+		addedTorrent, err := e.addSavedTorrent(savedTorrent)
+		if err != nil {
+			slog.Error("Could not add torrent to client", "torrent_id", savedTorrent.ID, "error", err)
+			continue
+		}
+
+		addedTorrent.DisallowDataDownload()
+
 		go func() {
-			addedTorrent, err := e.addSavedTorrent(savedTorrent)
-			if err != nil {
-				slog.Error("Could not add torrent to client", "torrent_id", savedTorrent.ID, "error", err)
+			e.initialiseTorrent(savedTorrent.ID, addedTorrent)
+
+			if savedTorrent.State != database.Downloading {
+				return
 			}
 
-			addedTorrent.DisallowDataDownload()
-
-			if savedTorrent.State == database.Downloading {
-				e.initialiseTorrent(savedTorrent.ID, addedTorrent)
-				err := e.startTorrent(savedTorrent.ID, addedTorrent)
-				if err != nil {
-					slog.Error("failed to start torrent %v", err)
-				}
+			err := e.startTorrent(savedTorrent.ID, addedTorrent)
+			if err != nil {
+				slog.Error("Could not start torrent", "torrent_id", savedTorrent.ID, "error", err)
 			}
 		}()
 	}
