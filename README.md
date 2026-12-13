@@ -121,3 +121,7 @@ the-loader [--minimized] [magnet-link]
 The Loader reads `~/.config/gtk-4.0/colors.css`, the file Matugen generates, and reloads it whenever it changes. If the file is missing, a built-in monochrome palette is used instead.
 
 A Matugen template is provided in `extras/matugen-template`. Configure Matugen to generate the file at `~/.config/gtk-4.0/colors.css` using this template.
+
+## Liscense
+
+download it, use it, copy it, edit the code, fork it. idc
