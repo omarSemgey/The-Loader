@@ -102,7 +102,7 @@ func (r *downloadRow) connectClicks() {
 	primary.ConnectReleased(func(_ int, _, _ float64) {
 		isTorrent := r.info.Ref.Kind == downloadmanager.KindTorrent
 
-		if isTorrent && (r.state == "downloading" || r.state == "paused") {
+		if isTorrent {
 			showTorrentFilesDialog(r.w.window, r.info.Ref.ID, false, r.w.h, r.w.status)
 			return
 		}
