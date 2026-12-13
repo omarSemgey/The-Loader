@@ -21,7 +21,6 @@ jobs:
           docker run --rm \
             -e _commit="${GITHUB_SHA}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
-            -w /workspace \
             archlinux:latest \
             bash -euo pipefail -c '
               pacman -Syu --noconfirm --needed \
@@ -34,17 +33,30 @@ jobs:
                 gobject-introspection
 
               useradd -m builder
-              chown -R builder:builder /workspace
+
+              mkdir -p /build
+              cp -a /workspace/. /build/
+              chown -R builder:builder /build
 
               su builder -c \
-                "env _commit=${_commit} makepkg --cleanbuild --clean --nodeps --noconfirm"
+                "cd /build && env _commit=${_commit} makepkg --cleanbuild --clean --nodeps --noconfirm"
+
+              install -m 644 /build/*.pkg.tar.zst /workspace/
             '
 
       - name: Generate checksums
         run: |
-          sha256sum *.pkg.tar.zst > SHA256SUMS
-          ls -lh *.pkg.tar.zst SHA256SUMS
+          shopt -s nullglob
+          packages=( *.pkg.tar.zst )
 
+          if (( ${#packages[@]} == 0 )); then
+            echo "::error::No Arch package was produced"
+            exit 1
+          fi
+
+          sha256sum "${packages[@]}" > SHA256SUMS
+          ls -lh "${packages[@]}" SHA256SUMS
+          
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
