@@ -16,7 +16,6 @@ Built with Go and GTK4.
 ### Built-in Torrent Client
 - **Magnet and `.torrent` support:** Add torrents directly or open magnet links from your browser.
 - **File selection:** Choose individual files or entire folders before downloading.
-- **Accurate progress:** Speed, progress, and ETA reflect your selected files.
 - **Persistent downloads:** Torrent metadata and progress survive application restarts.
 - **Download-only mode:** No uploading or seeding.
 
@@ -24,7 +23,6 @@ Built with Go and GTK4.
 - **Firefox support:** Automatically hand browser downloads over to The Loader.
 - **Authenticated downloads:** Preserve cookies and request headers for downloads requiring authentication.
 - **Automatic fallback:** If The Loader cannot handle a download, the browser continues downloading it.
-- **Small file filtering:** Leave files smaller than 2 MiB in the browser.
 
 ### Speed Control
 - **Speed profiles:** Create and switch between custom speed limits.
@@ -40,7 +38,7 @@ Built with Go and GTK4.
 
 ## Requirements
 
-- Linux (Wayland or X11)
+- Linux
 - GTK4
 - `xdg-utils` (for opening files and folders)
 - A Secret Service provider such as GNOME Keyring, KeePassXC, or KWallet. This is only needed for downloads that carry cookies or authorization headers.
@@ -87,13 +85,23 @@ The package also installs the desktop entry, browser extension, and Firefox nati
 
 ### Arch Linux
 
-The repository includes a `PKGBUILD`:
+Prebuilt Arch Linux packages are available on [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest).
+
+1. Download the `.pkg.tar.zst` package from the latest release.
+2. Open a terminal in the directory containing the downloaded package.
+3. Install it using Pacman:
 
 ```sh
-git clone https://github.com/omarSemgey/The-Loader
-cd The-Loader
-makepkg -si
+sudo pacman -U ./the-loader-git-*.pkg.tar.zst
 ```
+
+Launch The Loader from your app launcher  or run:
+
+```sh
+the-loader
+```
+
+The package includes the desktop entry, icon, Firefox extension, and native messaging host. Pacman automatically handles the required runtime dependencies.
 
 ### From source
 
@@ -104,7 +112,7 @@ go build -o the-loader-native-host ./browser/native
 
 ## Browser setup
 
-1. Install the extension from `share/the-loader/the-loader.xpi` (included in the Nix and Arch packages). If your browser refuses an unsigned extension, load it temporarily from `about:debugging`.
+1. Install the extension from `share/the-loader/the-loader.xpi`.
 2. Make sure the native messaging host is registered. The packages install `the_loader.json` for you. For a manual install, place a manifest named `the_loader` where your browser looks for native messaging hosts, pointing at the `the-loader-native-host` binary and allowing the extension ID `the-loader@example.local`.
 3. Keep The Loader running (the tray is fine). Downloads you start in the browser are now sent to it.
 
