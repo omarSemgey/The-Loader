@@ -4,6 +4,7 @@ pkgname=the-loader
 pkgver=r0.0000000
 pkgrel=1
 pkgdesc='A desktop download manager'
+options=(!debug)
 arch=('x86_64')
 url='https://github.com/omarSemgey/The-Loader'
 license=('custom')
@@ -16,8 +17,8 @@ source=("$pkgname::git+$url.git${_commit:+#commit=$_commit}")
 sha256sums=('SKIP')
 
 pkgver() {
-  cd "$pkgname"
-  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    cd "$pkgname"
+    git describe --tags --exact-match | sed 's/^v//'
 }
 
 prepare() {
