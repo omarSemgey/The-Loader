@@ -106,8 +106,14 @@ func (s *fileSelection) buildNode(node *fileNode, isLast bool) gtk.Widgetter {
 	name.SetXAlign(0)
 	name.SetHExpand(true)
 	name.SetEllipsize(pango.EllipsizeMiddle)
+	name.SetTooltipText(node.name)
 
 	size := gtk.NewLabel(formatBytes(node.size))
+	size.SetXAlign(1)
+	size.SetHAlign(gtk.AlignEnd)
+	size.SetSingleLineMode(true)
+	size.SetTooltipText(formatBytes(node.size))
+	size.SetHExpand(false)
 	size.AddCSSClass("file-size")
 
 	row := gtk.NewBox(gtk.OrientationHorizontal, 8)
@@ -254,8 +260,8 @@ func (w *mainWindow) promptTorrentFiles(torrentID int64) {
 }
 
 func showTorrentFilesDialog(parent *gtk.ApplicationWindow, torrentID int64, startAfterApply bool, h *handlers, status *statusBar) {
-	dialog, content := newDialogWindow(parent, "Select files", 560)
-	dialog.SetDefaultSize(560, 600)
+	dialog, content := newDialogWindow(parent, "Select files", 800)
+	dialog.SetDefaultSize(800, 750)
 	dialogStatus := newStatusBar()
 
 	applyLabel, doneMessage := "Apply", "File selection updated"
