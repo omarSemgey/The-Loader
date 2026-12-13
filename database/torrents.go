@@ -77,36 +77,6 @@ func (s *Store) GetTorrent(id int64) (Torrent, error) {
 	return torrent, nil
 }
 
-func (s *Store) GetRunningTorrents() ([]Torrent, error) {
-	rows, err := s.db.Query(`
-        SELECT `+torrentColumns+`
-        FROM torrents
-        WHERE state = ?
-        ORDER BY id DESC
-    `, Downloading)
-	if err != nil {
-		return nil, fmt.Errorf("get running torrents: %w", err)
-	}
-	defer rows.Close()
-
-	var torrents []Torrent
-
-	for rows.Next() {
-		torrent, err := scanTorrent(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan running torrent: %w", err)
-		}
-
-		torrents = append(torrents, torrent)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate running torrents: %w", err)
-	}
-
-	return torrents, nil
-}
-
 func (s *Store) GetTorrents() ([]Torrent, error) {
 	rows, err := s.db.Query(`
 		SELECT id, info_hash, name, magnet_uri, metainfo, state, total_size
