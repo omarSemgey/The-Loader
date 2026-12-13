@@ -82,11 +82,12 @@
           Type=Application
           Name=The Loader
           Comment=Download manager
-          Exec=$out/bin/the-loader
+          Exec=$out/bin/the-loader %u
           Icon=$out/share/icons/hicolor/512x512/apps/the-loader.png
           Terminal=false
           Categories=Network;FileTransfer;
           StartupNotify=true
+          MimeType=x-scheme-handler/magnet;application/x-bittorrent;
           EOF
 
           runHook postInstall

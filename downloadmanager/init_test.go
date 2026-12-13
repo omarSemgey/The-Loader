@@ -23,7 +23,7 @@ func TestInitConfigs(t *testing.T) {
 		t.Fatalf("failed to create config manager: %v", err)
 	}
 
-	downloadConfig, monitorConfig, err := initConfigs(cm)
+	downloadConfig, monitorConfig, torrentConfig, err := initConfigs(cm)
 	if err != nil {
 		t.Fatalf("initConfigs failed: %v", err)
 	}
@@ -31,8 +31,7 @@ func TestInitConfigs(t *testing.T) {
 	config := cm.GetConfig()
 
 	if downloadConfig.DownloadDirectory != config.DownloadDirectory {
-		t.Errorf("expected download directory %q, got %q",
-			config.DownloadDirectory, downloadConfig.DownloadDirectory)
+		t.Errorf("expected download directory %q, got %q", config.DownloadDirectory, downloadConfig.DownloadDirectory)
 	}
 
 	if downloadConfig.MaxConnections != config.MaxConnections {
@@ -51,23 +50,27 @@ func TestInitConfigs(t *testing.T) {
 	}
 
 	if downloadConfig.MetadataRetry.MaxAttempts != config.MetadataMaxAttempts {
-		t.Errorf("expected metadata max attempts %d, got %d",
-			config.MetadataMaxAttempts, downloadConfig.MetadataRetry.MaxAttempts)
+		t.Errorf("expected metadata max attempts %d, got %d", config.MetadataMaxAttempts, downloadConfig.MetadataRetry.MaxAttempts)
 	}
 
 	if downloadConfig.ChunkRetry.MaxAttempts != config.ChunkMaxAttempts {
-		t.Errorf("expected chunk max attempts %d, got %d",
-			config.ChunkMaxAttempts, downloadConfig.ChunkRetry.MaxAttempts)
+		t.Errorf("expected chunk max attempts %d, got %d", config.ChunkMaxAttempts, downloadConfig.ChunkRetry.MaxAttempts)
 	}
 
 	if monitorConfig.Interval != config.MonitorInterval {
-		t.Errorf("expected monitor interval %v, got %v",
-			config.MonitorInterval, monitorConfig.Interval)
+		t.Errorf("expected monitor interval %v, got %v", config.MonitorInterval, monitorConfig.Interval)
 	}
 
 	if monitorConfig.SmoothingAlpha != config.SpeedSmoothingAlpha {
-		t.Errorf("expected smoothing alpha %f, got %f",
-			config.SpeedSmoothingAlpha, monitorConfig.SmoothingAlpha)
+		t.Errorf("expected smoothing alpha %f, got %f", config.SpeedSmoothingAlpha, monitorConfig.SmoothingAlpha)
+	}
+
+	if torrentConfig.DownloadDirectory != config.DownloadDirectory {
+		t.Errorf("expected torrent download directory %q, got %q", config.DownloadDirectory, torrentConfig.DownloadDirectory)
+	}
+
+	if torrentConfig.LimiterBurst != config.TorrentLimiterBurst {
+		t.Errorf("expected torrent limiter burst %d, got %d", config.TorrentLimiterBurst, torrentConfig.LimiterBurst)
 	}
 }
 
@@ -81,7 +84,7 @@ func TestInitDB(t *testing.T) {
 	}
 	defer db.Close()
 
-	databasePath := filepath.Join(dataHome, "the-loader", "downloads.db")
+	databasePath := filepath.Join(dataHome, "the-loader", "the-loader.db")
 
 	if _, err := os.Stat(databasePath); err != nil {
 		t.Fatalf("expected database at %q: %v", databasePath, err)

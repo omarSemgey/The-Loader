@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/omarSemgey/The-Loader/database"
 )
 
 func (m *Manager) OpenFile(downloadID int64) error {
@@ -44,6 +46,55 @@ func (m *Manager) OpenDownloadDirectory(downloadID int64) error {
 	if info, err := os.Stat(directory); err != nil {
 		return fmt.Errorf("could not access download directory: %w", err)
 	} else if !info.IsDir() {
+		return fmt.Errorf("download path is not a directory")
+	}
+
+	return openWithXDG(directory)
+}
+
+func (m *Manager) openTorrent(torrentID int64) error {
+	if m.shuttingDown.Load() {
+		return nil
+	}
+
+	torrent, err := m.db.GetTorrent(torrentID)
+	if err != nil {
+		return err
+	}
+
+	if torrent.State != database.Completed {
+		return fmt.Errorf("torrent is not completed")
+	}
+
+	dataPath, err := m.torrentDataPath(torrent)
+	if err != nil {
+		return err
+	}
+
+	if dataPath == "" {
+		return fmt.Errorf("torrent has no data on disk")
+	}
+
+	if _, err := os.Stat(dataPath); err != nil {
+		return fmt.Errorf("could not access downloaded data: %w", err)
+	}
+
+	return openWithXDG(dataPath)
+}
+
+func (m *Manager) openTorrentDirectory() error {
+	if m.shuttingDown.Load() {
+		return nil
+	}
+
+	directory := m.torrentEngine.TorrentConfig.DownloadDirectory
+
+	info, err := os.Stat(directory)
+	if err != nil {
+		return fmt.Errorf("could not access download directory: %w", err)
+	}
+
+	if !info.IsDir() {
 		return fmt.Errorf("download path is not a directory")
 	}
 

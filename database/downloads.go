@@ -311,6 +311,19 @@ func (s *Store) SetDownloadQueued(downloadID int64) error {
 	return s.setDownloadState(downloadID, Queued)
 }
 
+func (s *Store) setDownloadState(downloadID int64, state DownloadState) error {
+	result, err := s.db.Exec(`
+		UPDATE downloads
+		SET state = ?
+		WHERE id = ?
+	`, state, downloadID)
+	if err != nil {
+		return fmt.Errorf("set download %d to %s: %w", downloadID, state, err)
+	}
+
+	return requireRowsAffected(result, fmt.Sprintf("download %d", downloadID))
+}
+
 func (s *Store) SetDownloadRangeUnsupported(downloadID int64) error {
 	transaction, err := s.db.Begin()
 	if err != nil {
@@ -339,19 +352,6 @@ func (s *Store) SetDownloadRangeUnsupported(downloadID int64) error {
 	}
 
 	return nil
-}
-
-func (s *Store) setDownloadState(downloadID int64, state DownloadState) error {
-	result, err := s.db.Exec(`
-		UPDATE downloads
-		SET state = ?
-		WHERE id = ?
-	`, state, downloadID)
-	if err != nil {
-		return fmt.Errorf("set download %d to %s: %w", downloadID, state, err)
-	}
-
-	return requireRowsAffected(result, fmt.Sprintf("download %d", downloadID))
 }
 
 func (s *Store) UpdateDownloadURL(downloadID int64, url string) error {

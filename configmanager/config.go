@@ -10,6 +10,7 @@ type Config struct {
 
 	ResponseHeaderTimeout time.Duration
 	LimiterBurst          int
+	TorrentLimiterBurst   int
 
 	InitialChunkSize int64
 	MinChunkSize     int64

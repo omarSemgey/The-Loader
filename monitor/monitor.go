@@ -37,7 +37,7 @@ type DownloadStats struct {
 	previousTime          time.Time
 	previousSmoothedSpeed float64
 	initialized           bool
-	mu sync.Mutex
+	mu                    sync.Mutex
 }
 
 func NewMonitor(config MonitorConfig) *Monitor {
@@ -218,7 +218,7 @@ func (m *Monitor) ResetDownload(downloadID int64) {
 	if !exists {
 		return
 	}
-	
+
 	stats := value.(*DownloadStats)
 	stats.mu.Lock()
 	defer stats.mu.Unlock()
@@ -259,29 +259,40 @@ func (m *Monitor) SubtractDownloadBytes(downloadID int64, bytes int64) {
 }
 
 func (m *Monitor) GetDownloadETA(downloadID int64) (time.Duration, bool) {
-    value, exists := m.downloadStats.Load(downloadID)
-    if !exists {
-        return 0, false
-    }
+	value, exists := m.downloadStats.Load(downloadID)
+	if !exists {
+		return 0, false
+	}
 
-    stats := value.(*DownloadStats)
+	stats := value.(*DownloadStats)
 
-    if stats.TotalBytes <= 0 {
-        return 0, false
-    }
+	if stats.TotalBytes <= 0 {
+		return 0, false
+	}
 
-    remaining := max(int64(0), stats.TotalBytes-stats.DownloadedBytes.Load())
+	remaining := max(int64(0), stats.TotalBytes-stats.DownloadedBytes.Load())
 
-    if remaining == 0 {
-        return 0, true
-    }
+	if remaining == 0 {
+		return 0, true
+	}
 
-    speed := stats.CurrentSpeed.Load()
-    if speed <= 0 {
-        return 0, false
-    }
+	speed := stats.CurrentSpeed.Load()
+	if speed <= 0 {
+		return 0, false
+	}
 
-    seconds := float64(remaining) / float64(speed)
+	seconds := float64(remaining) / float64(speed)
 
-    return time.Duration(seconds * float64(time.Second)), true
+	return time.Duration(seconds * float64(time.Second)), true
+}
+
+func (m *Monitor) UpdateDownloadProgress(downloadID int64, downloadedBytes int64) {
+	value, exists := m.downloadStats.Load(downloadID)
+	if !exists {
+		return
+	}
+
+	stats := value.(*DownloadStats)
+
+	stats.DownloadedBytes.Store(downloadedBytes)
 }

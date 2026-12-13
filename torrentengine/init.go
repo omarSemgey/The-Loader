@@ -1,0 +1,51 @@
+package torrentengine
+
+import (
+	"bytes"
+	"log/slog"
+
+	"github.com/anacrolix/torrent"
+	"github.com/anacrolix/torrent/metainfo"
+	"github.com/omarSemgey/The-Loader/database"
+)
+
+func (e *TorrentEngine) LoadTorrents() {
+	torrents, err := e.db.GetTorrents()
+	if err != nil {
+		slog.Error("Could not get torrents from database", "error", err)
+		return
+	}
+
+	for _, savedTorrent := range torrents {
+		if savedTorrent.State == database.Completed || savedTorrent.State == database.Failed {
+			continue
+		}
+
+		addedTorrent, err := e.addSavedTorrent(savedTorrent)
+		if err != nil {
+			slog.Error("Could not add torrent to client", "torrent_id", savedTorrent.ID, "error", err)
+			continue
+		}
+
+		if savedTorrent.State == database.Paused {
+			addedTorrent.DisallowDataDownload()
+		}
+
+		go e.startTorrent(savedTorrent.ID, addedTorrent)
+	}
+}
+
+func (e *TorrentEngine) addSavedTorrent(savedTorrent database.Torrent) (*torrent.Torrent, error) {
+	if len(savedTorrent.Metainfo) > 0 {
+		loaded, err := metainfo.Load(bytes.NewReader(savedTorrent.Metainfo))
+		if err == nil {
+			return e.client.AddTorrent(loaded)
+		}
+	}
+
+	if savedTorrent.MagnetURI != "" {
+		return e.client.AddMagnet(savedTorrent.MagnetURI)
+	}
+
+	return nil, ErrNoTorrentSource
+}

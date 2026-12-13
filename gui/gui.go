@@ -7,28 +7,20 @@ import (
 	"fmt"
 	"image"
 	_ "image/png"
+	"io"
 	"os"
-	"time"
 
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
 	"github.com/diamondburned/gotk4/pkg/glib/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/omarSemgey/The-Loader/configmanager"
-	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
 //go:embed assets/tray-icon.png
 var trayIconPNG []byte
 
-type DownloadInfo struct {
-	Info database.Download
-	Progress float64
-	Speed int64
-	DownloadedBytes int64
-	ETA time.Duration
-	ETAAvailable bool
-}
+type DownloadInfo = downloadmanager.DownloadInfo
 
 type SpeedProfile struct {
 	ID               int64
@@ -39,32 +31,35 @@ type SpeedProfile struct {
 
 type handlers struct {
 	add                func(string) (int64, error)
-	toggle             func(int64) error
-	remove             func(int64) error
-	deleteFile         func(int64) error
+	addTorrentFile     func(io.Reader) (int64, error)
+	toggle             func(downloadmanager.DownloadRef) error
+	remove             func(downloadmanager.DownloadRef) error
+	deleteFile         func(downloadmanager.DownloadRef) error
 	retry              func(int64) error
 	updateURL          func(int64, string) error
-	openFile           func(int64) error
-	openDirectory      func(int64) error
+	openFile           func(downloadmanager.DownloadRef) error
+	openDirectory      func(downloadmanager.DownloadRef) error
 	getDownloads       func() ([]DownloadInfo, error)
 	selectSpeedProfile func(int64) error
 	getConfig          func() configmanager.Config
 	updateConfigValue  func(string, string) error
 	createSpeedProfile func(string, int64) error
 	deleteSpeedProfile func(int64) error
+	getTorrentFiles    func(int64) (string, []downloadmanager.TorrentFile, error)
+	setTorrentFiles    func(int64, []int, bool) error
 }
 
 func Run(
 	startMinimized bool,
 	ctx context.Context,
 	onAdd func(string) (int64, error),
-	onToggle func(int64) error,
-	onDelete func(int64) error,
-	onDeleteFile func(int64) error,
+	onToggle func(downloadmanager.DownloadRef) error,
+	onDelete func(downloadmanager.DownloadRef) error,
+	onDeleteFile func(downloadmanager.DownloadRef) error,
 	onRetry func(int64) error,
 	onUpdateURL func(int64, string) error,
-	onOpenFile func(int64) error,
-	onOpenDirectory func(int64) error,
+	onOpenFile func(downloadmanager.DownloadRef) error,
+	onOpenDirectory func(downloadmanager.DownloadRef) error,
 	onGetDownloads func() ([]DownloadInfo, error),
 	onDownloadEvents <-chan downloadmanager.DownloadEvent,
 	onFileConflicts <-chan downloadmanager.FileConflictRequest,
@@ -74,9 +69,13 @@ func Run(
 	onCreateSpeedProfile func(string, int64) error,
 	onDeleteSpeedProfile func(int64) error,
 	showRequests <-chan struct{},
+	onAddTorrentFile func(io.Reader) (int64, error),
+	onGetTorrentFiles func(int64) (string, []downloadmanager.TorrentFile, error),
+	onSetTorrentFiles func(int64, []int, bool) error,
 ) {
 	h := &handlers{
 		add:                onAdd,
+		addTorrentFile:     onAddTorrentFile,
 		toggle:             onToggle,
 		remove:             onDelete,
 		deleteFile:         onDeleteFile,
@@ -90,6 +89,8 @@ func Run(
 		updateConfigValue:  onUpdateConfigValue,
 		createSpeedProfile: onCreateSpeedProfile,
 		deleteSpeedProfile: onDeleteSpeedProfile,
+		getTorrentFiles:    onGetTorrentFiles,
+		setTorrentFiles:    onSetTorrentFiles,
 	}
 
 	trayIcon, _, err := image.Decode(bytes.NewReader(trayIconPNG))

@@ -13,7 +13,7 @@ type Kind int
 
 const (
 	KindPermanent Kind = iota
-	KindTransient            
+	KindTransient
 	KindOffline
 	KindCanceled
 	KindFallback

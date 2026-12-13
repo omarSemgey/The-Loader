@@ -35,13 +35,13 @@ type mainWindow struct {
 
 	stack          *gtk.Stack
 	settingsScroll *gtk.ScrolledWindow
-	status         *statusBar 
+	status         *statusBar
 	settingsStatus *statusBar
 
 	urlEntry  *gtk.Entry
 	addButton *gtk.Button
 	list      *gtk.ListBox
-	rows      map[int64]*downloadRow
+	rows      map[downloadmanager.DownloadRef]*downloadRow
 
 	refreshing atomic.Bool
 	loadFailed bool
@@ -63,7 +63,7 @@ func newMainWindow(
 		h:              h,
 		status:         newStatusBar(),
 		settingsStatus: newStatusBar(),
-		rows:           make(map[int64]*downloadRow),
+		rows:           make(map[downloadmanager.DownloadRef]*downloadRow),
 	}
 
 	w.window = gtk.NewApplicationWindow(app)
@@ -71,6 +71,7 @@ func newMainWindow(
 	w.window.SetDefaultSize(850, 650)
 	w.window.SetTitlebar(w.buildHeader())
 	w.window.SetChild(w.buildPages())
+	w.installDropTarget()
 
 	w.trayItem = newTray(trayIcon, w, app.Quit)
 	w.window.ConnectCloseRequest(func() bool {
@@ -94,7 +95,6 @@ func newMainWindow(
 
 	return w
 }
-
 
 func (w *mainWindow) buildHeader() *gtk.HeaderBar {
 	w.title = gtk.NewLabel("The Loader")
@@ -223,7 +223,6 @@ func (w *mainWindow) selectSpeedProfile(id int64) {
 	})
 }
 
-
 func (w *mainWindow) buildPages() *gtk.Stack {
 	w.stack = gtk.NewStack()
 	w.stack.SetTransitionType(gtk.StackTransitionTypeCrossfade)
@@ -324,7 +323,6 @@ func (w *mainWindow) showPage(name string) {
 	}
 }
 
-
 func (w *mainWindow) addDownload() {
 	url := strings.TrimSpace(w.urlEntry.Text())
 	if url == "" {
@@ -405,19 +403,27 @@ func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 
 	w.updateProfileButton()
 
-	seen := make(map[int64]bool, len(downloads))
+	seen := make(map[downloadmanager.DownloadRef]bool, len(downloads))
 
 	for _, download := range downloads {
-		seen[download.Info.ID] = true
+		seen[download.Ref] = true
 
-		if row, exists := w.rows[download.Info.ID]; exists {
+		if row, exists := w.rows[download.Ref]; exists {
 			row.update(download)
 			continue
 		}
 
 		row := newDownloadRow(w, download)
-		w.rows[download.Info.ID] = row
+		w.rows[download.Ref] = row
 		w.list.Append(row.row)
+	}
+
+	for ref, row := range w.rows {
+		if !seen[ref] {
+			row.dispose()
+			w.list.Remove(row.row)
+			delete(w.rows, ref)
+		}
 	}
 
 	for id, row := range w.rows {
@@ -429,12 +435,18 @@ func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 	}
 }
 
-
 func (w *mainWindow) listen(ctx context.Context, events <-chan downloadmanager.DownloadEvent, conflicts <-chan downloadmanager.FileConflictRequest) {
 	go func() {
 		for event := range events {
 			event := event
-			onUI(func() { showDownloadNotification(w.app, event) })
+
+			onUI(func() {
+				showDownloadNotification(w.app, event)
+
+				if event.Type == downloadmanager.DownloadEventAdded && event.Kind == downloadmanager.KindTorrent {
+					w.promptTorrentFiles(event.DownloadID)
+				}
+			})
 		}
 	}()
 

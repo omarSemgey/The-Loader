@@ -66,6 +66,7 @@ func (c *ConfigManager) parseConfig(values map[string]string) (Config, error) {
 
 		ResponseHeaderTimeout: parser.duration("response_header_timeout", time.Second),
 		LimiterBurst:          parser.integer("limiter_burst"),
+		TorrentLimiterBurst:   parser.integer("torrent_limiter_burst"),
 
 		InitialChunkSize: parser.integer64("initial_chunk_size"),
 		MinChunkSize:     parser.integer64("min_chunk_size"),

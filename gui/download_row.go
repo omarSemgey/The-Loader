@@ -2,11 +2,11 @@ package gui
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/diamondburned/gotk4/pkg/pango"
+	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
 const (
@@ -100,11 +100,18 @@ func (r *downloadRow) connectClicks() {
 	primary := gtk.NewGestureClick()
 	primary.SetButton(mouseButtonPrimary)
 	primary.ConnectReleased(func(_ int, _, _ float64) {
+		isTorrent := r.info.Ref.Kind == downloadmanager.KindTorrent
+
+		if isTorrent && (r.state == "downloading" || r.state == "paused") {
+			showTorrentFilesDialog(r.w.window, r.info.Ref.ID, false, r.w.h, r.w.status)
+			return
+		}
+
 		if r.state != "completed" {
 			return
 		}
 
-		runAsync(func() error { return r.w.h.openFile(r.info.Info.ID) }, func(err error) {
+		runAsync(func() error { return r.w.h.openFile(r.info.Ref) }, func(err error) {
 			if err != nil {
 				r.w.status.failed("Could not open file", err)
 			}
@@ -122,6 +129,8 @@ func (r *downloadRow) connectClicks() {
 
 func (r *downloadRow) buildMenu() *gtk.Popover {
 	h, status := r.w.h, r.w.status
+	ref := r.info.Ref
+	isTorrent := ref.Kind == downloadmanager.KindTorrent
 
 	popover, menu := newMenuPopover(r.row)
 	r.popover = popover
@@ -140,24 +149,78 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 		return add(label, func() { r.runAction(work, okMessage) })
 	}
 
-	action("Retry", "Retry requested", func() error { return h.retry(r.info.Info.ID) })
+	if !isTorrent {
+		action("Retry", "Retry requested", func() error { return h.retry(ref.ID) })
+		add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.updateURL, status) })
+	}
 
-	add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.updateURL, status) })
-	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(r.info.Info.ID) })
-	action("Open download directory", "Opening download directory", func() error { return h.openDirectory(r.info.Info.ID) })
+	if isTorrent {
+		add("Select files", func() {
+			if r.state == "completed" {
+				status.show("This torrent has already finished downloading", true)
+				return
+			}
+
+			showTorrentFilesDialog(r.w.window, ref.ID, false, h, status)
+		})
+	}
+
+	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(ref) })
+	action("Open download directory", "Opening download directory", func() error { return h.openDirectory(ref) })
 
 	menu.Append(gtk.NewSeparator(gtk.OrientationHorizontal))
 
-	action("Remove From List", "Download deleted", func() error { return h.remove(r.info.Info.ID) })
-	action("Delete file", "Downloaded file and download deleted", func() error { return h.deleteFile(r.info.Info.ID) }).AddCSSClass("destructive")
+	deleteLabel := "Delete file"
+	if isTorrent {
+		deleteLabel = "Delete files"
+	}
+
+	action("Remove From List", "Download deleted", func() error { return h.remove(ref) })
+	action(deleteLabel, "Downloaded file and download deleted", func() error { return h.deleteFile(ref) }).AddCSSClass("destructive")
 
 	return popover
+}
+
+func (r *downloadRow) update(info DownloadInfo) {
+	r.info = info
+
+	r.name.SetText(info.Name)
+	r.chip.SetText(strings.ToUpper(string(info.State)))
+
+	percent := min(max(info.Progress, 0), 100)
+	r.progress.SetFraction(percent / 100)
+
+	meta := fmt.Sprintf("%.1f%%  ·  %s / %s", percent, formatBytes(info.DownloadedBytes), formatBytes(info.FileSize))
+
+	if string(info.State) == "downloading" {
+		meta += "  ·  " + formatSpeed(info.Speed)
+
+		if info.ETAAvailable {
+			meta += "  ·  " + formatETA(info.ETA)
+		}
+	}
+
+	r.meta.SetText(meta)
+
+	state := string(info.State)
+	if state != r.state {
+		r.applyState(state)
+	}
+
+	switch {
+	case info.Ref.Kind == downloadmanager.KindTorrent:
+		r.modeChip.SetText("TORRENT")
+	case info.Chunked:
+		r.modeChip.SetText("CHUNKED")
+	default:
+		r.modeChip.SetText("SEQUENTIAL")
+	}
 }
 
 func (r *downloadRow) onToggle() {
 	r.toggle.SetSensitive(false)
 
-	runAsync(func() error { return r.w.h.toggle(r.info.Info.ID) }, func(err error) {
+	runAsync(func() error { return r.w.h.toggle(r.info.Ref) }, func(err error) {
 		r.toggle.SetSensitive(true)
 
 		if err != nil {
@@ -173,45 +236,6 @@ func (r *downloadRow) runAction(work func() error, okMessage string) {
 	r.w.status.clear()
 
 	runAsync(work, func(err error) { r.w.status.report(err, "Action failed", okMessage) })
-}
-
-func (r *downloadRow) update(info DownloadInfo) {
-	r.info = info
-
-	r.name.SetText(filepath.Base(info.Info.FilePath))
-	r.chip.SetText(strings.ToUpper(string(info.Info.State)))
-
-	percent := min(max(info.Progress, 0), 100)
-	r.progress.SetFraction(percent / 100)
-
-	meta := fmt.Sprintf(
-		"%.1f%%  ·  %s / %s",
-		percent,
-		formatBytes(info.DownloadedBytes),
-		formatBytes(info.Info.FileSize),
-	)
-
-	if string(info.Info.State) == "downloading" {
-    meta += "  ·  " + formatSpeed(info.Speed)
-
-		if info.ETAAvailable {
-			meta += "  ·  " + formatETA(info.ETA)
-		}
-	}
-
-	r.meta.SetText(meta)
-
-	state := string(info.Info.State)
-	if state != r.state {
-		r.applyState(state)
-	}
-
-	if info.Info.RangeSupported {
-		r.modeChip.SetText("CHUNKED")
-	} else {
-		r.modeChip.SetText("SEQUENTIAL")
-	}
-
 }
 
 func (r *downloadRow) applyState(state string) {

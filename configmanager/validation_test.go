@@ -38,6 +38,7 @@ func TestValidateConfigNonPositiveValues(t *testing.T) {
 		{"max connections", func(c *Config) { c.MaxConnections = 0 }},
 		{"max concurrent downloads", func(c *Config) { c.MaxConcurrentDownloads = 0 }},
 		{"limiter burst", func(c *Config) { c.LimiterBurst = 0 }},
+		{"torrent limiter burst", func(c *Config) { c.TorrentLimiterBurst = 0 }},
 		{"min chunk size", func(c *Config) { c.MinChunkSize = 0 }},
 		{"monitor interval", func(c *Config) { c.MonitorInterval = 0 }},
 		{"metadata attempts", func(c *Config) { c.MetadataMaxAttempts = 0 }},

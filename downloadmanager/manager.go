@@ -9,17 +9,20 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/monitor"
+	"github.com/omarSemgey/The-Loader/torrentengine"
 )
 
 type Manager struct {
-	db            *database.Store
-	configManager *configmanager.ConfigManager
-	downloader    *downloader.Downloader
-	monitor       *monitor.Monitor
-	events        chan DownloadEvent
-	shuttingDown  atomic.Bool
-	fileConflicts chan FileConflictRequest
-	shutdownOnce  sync.Once
+	db             *database.Store
+	configManager  *configmanager.ConfigManager
+	downloader     *downloader.Downloader
+	torrentEngine  *torrentengine.TorrentEngine
+	monitor        *monitor.Monitor
+	torrentMonitor *monitor.Monitor
+	events         chan DownloadEvent
+	shuttingDown   atomic.Bool
+	fileConflicts  chan FileConflictRequest
+	shutdownOnce   sync.Once
 }
 
 func NewManager() (*Manager, error) {
@@ -36,7 +39,7 @@ func NewManager() (*Manager, error) {
 		return nil, err
 	}
 
-	downloadConfig, monitorConfig, err := initConfigs(configManager)
+	downloadConfig, monitorConfig, torrentConfig, err := initConfigs(configManager)
 
 	if err != nil {
 		return nil, err
@@ -46,18 +49,29 @@ func NewManager() (*Manager, error) {
 
 	downloader := downloader.NewDownloader(db, downloadMonitor, downloadConfig)
 
+	torrentMonitor := monitor.NewMonitor(monitorConfig)
+	torrentEngine, err := torrentengine.NewTorrentEngine(torrentConfig, db, torrentMonitor)
+
+	if err != nil {
+		return nil, err
+	}
+
 	manager := &Manager{
-		db:            db,
-		configManager: configManager,
-		downloader:    downloader,
-		monitor:       downloadMonitor,
-		events:        make(chan DownloadEvent, 128),
-		fileConflicts: make(chan FileConflictRequest),
+		db:             db,
+		configManager:  configManager,
+		downloader:     downloader,
+		monitor:        downloadMonitor,
+		events:         make(chan DownloadEvent, 128),
+		fileConflicts:  make(chan FileConflictRequest),
+		torrentEngine:  torrentEngine,
+		torrentMonitor: torrentMonitor,
 	}
 
 	downloader.SetDownloadFinishedCallback(manager.handleDownloadFinished)
 	downloader.SetFileConflictHandler(manager.handleFileConflict)
 	manager.initSpeedLimits()
+	torrentEngine.SetTorrentFinishedCallback(manager.handleTorrentFinished)
+	manager.torrentEngine.LoadTorrents()
 	err = manager.InitProgress()
 
 	if err != nil {

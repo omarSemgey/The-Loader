@@ -62,8 +62,14 @@ func restartApplication() {
 
 func showDownloadNotification(app *gtk.Application, event downloadmanager.DownloadEvent) {
 	fileName := event.FileName
+
 	if fileName == "" {
-		fileName = fmt.Sprintf("Download %d", event.DownloadID)
+		label := "Download"
+		if event.Kind == downloadmanager.KindTorrent {
+			label = "Torrent"
+		}
+
+		fileName = fmt.Sprintf("%s %d", label, event.DownloadID)
 	}
 
 	var title, body string
@@ -85,7 +91,7 @@ func showDownloadNotification(app *gtk.Application, event downloadmanager.Downlo
 	notification := gio.NewNotification(title)
 	notification.SetBody(body)
 
-	app.SendNotification(fmt.Sprintf("download-%d-%d", event.DownloadID, event.Type), notification)
+	app.SendNotification(fmt.Sprintf("download-%d-%d-%d", event.Kind, event.DownloadID, event.Type), notification)
 }
 
 func showFileConflictNotification(app *gtk.Application, fileName string) {

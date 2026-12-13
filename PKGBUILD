@@ -64,10 +64,11 @@ EOF
 Type=Application
 Name=The Loader
 Comment=Download manager
-Exec=the-loader
+Exec=the-loader %u
 Icon=the-loader
 Terminal=false
 Categories=Network;FileTransfer;
 StartupNotify=true
+MimeType=x-scheme-handler/magnet;application/x-bittorrent;
 EOF
 }

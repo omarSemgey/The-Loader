@@ -2,19 +2,44 @@ package downloadmanager
 
 import (
 	"testing"
+	"time"
 
 	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/monitor"
+	"github.com/omarSemgey/The-Loader/torrentengine"
 )
 
 func newTestSpeedProfileManager(t *testing.T) *Manager {
 	t.Helper()
 
-	cm := newTestConfigManager(t)
+	cm, db := newTestConfigManagerWithDB(t)
+
 	d := downloader.NewDownloader(nil, nil, downloader.DownloaderConfig{})
 
+	torrentMonitor := monitor.NewMonitor(monitor.MonitorConfig{
+		Interval: time.Second,
+	})
+
+	torrentEngine, err := torrentengine.NewTorrentEngine(
+		torrentengine.TorrentConfig{
+			DownloadDirectory: t.TempDir(),
+			LimiterBurst:      512 * 1024,
+		},
+		db,
+		torrentMonitor,
+	)
+	if err != nil {
+		t.Fatalf("failed to create torrent engine: %v", err)
+	}
+
+	t.Cleanup(torrentEngine.CloseTorrentEngine)
+
 	return &Manager{
-		configManager: cm,
-		downloader:    d,
+		db:             db,
+		configManager:  cm,
+		downloader:     d,
+		torrentEngine:  torrentEngine,
+		torrentMonitor: torrentMonitor,
 	}
 }
 

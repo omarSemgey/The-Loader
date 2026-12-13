@@ -8,6 +8,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/monitor"
+	"github.com/omarSemgey/The-Loader/torrentengine"
 )
 
 func TestShutdown(t *testing.T) {
@@ -28,7 +29,25 @@ func TestShutdown(t *testing.T) {
 	})
 	d := downloader.NewDownloader(db, downloadMonitor, downloader.DownloaderConfig{})
 
+	torrentMonitor := monitor.NewMonitor(monitor.MonitorConfig{
+		Interval: time.Second,
+	})
+
+	torrentEngine, err := torrentengine.NewTorrentEngine(
+		torrentengine.TorrentConfig{
+			DownloadDirectory: t.TempDir(),
+			LimiterBurst:      512 * 1024,
+		},
+		db,
+		torrentMonitor,
+	)
+	if err != nil {
+		t.Fatalf("failed to create torrent engine: %v", err)
+	}
+
 	m := newTestManager(db, cm, d, downloadMonitor)
+	m.torrentEngine = torrentEngine
+	m.torrentMonitor = torrentMonitor
 
 	m.Shutdown()
 

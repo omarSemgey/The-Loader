@@ -49,6 +49,7 @@ func InitSchema(db *sql.DB) error {
 	_, err := db.Exec(`
 		CREATE TABLE IF NOT EXISTS downloads (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			type TEXT NOT NULL DEFAULT 'http' CHECK (type = 'http'),
 			url TEXT NOT NULL,
 			state TEXT NOT NULL CHECK (state IN ('downloading', 'paused', 'completed', 'queued', 'failed')),
 			file_path TEXT NOT NULL,
@@ -62,6 +63,28 @@ func InitSchema(db *sql.DB) error {
 			referrer TEXT NOT NULL DEFAULT '',
 			user_agent TEXT NOT NULL DEFAULT '',
 			headers TEXT NOT NULL DEFAULT '{}'
+		);
+
+		CREATE TABLE IF NOT EXISTS torrents (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			type TEXT NOT NULL DEFAULT 'torrent' CHECK (type = 'torrent'),
+			info_hash TEXT NOT NULL UNIQUE,
+			name TEXT NOT NULL DEFAULT '',
+			magnet_uri TEXT NOT NULL DEFAULT '',
+			metainfo BLOB,
+			state TEXT NOT NULL CHECK (state IN ('downloading', 'paused', 'completed', 'queued', 'failed')),
+			total_size INTEGER NOT NULL DEFAULT 0
+		);
+
+		CREATE TABLE IF NOT EXISTS torrent_files (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			torrent_id INTEGER NOT NULL,
+			file_index INTEGER NOT NULL,
+			path TEXT NOT NULL,
+			size INTEGER NOT NULL,
+			selected BOOLEAN NOT NULL DEFAULT TRUE,
+			FOREIGN KEY (torrent_id) REFERENCES torrents(id) ON DELETE CASCADE,
+			UNIQUE(torrent_id, file_index)
 		);
 
 		CREATE TABLE IF NOT EXISTS download_parts (

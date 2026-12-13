@@ -38,6 +38,10 @@ func TestParseConfig(t *testing.T) {
 	if config.SpeedSmoothingAlpha != 0.3 {
 		t.Errorf("expected alpha 0.3, got %f", config.SpeedSmoothingAlpha)
 	}
+
+	if config.TorrentLimiterBurst != 262144 {
+		t.Errorf("expected torrent limiter burst 262144, got %d", config.TorrentLimiterBurst)
+	}
 }
 
 func TestParseConfigInvalidInteger(t *testing.T) {

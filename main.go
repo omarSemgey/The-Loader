@@ -1,17 +1,16 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"log/slog"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"syscall"
-
-	"context"
-	"os/signal"
 
 	"github.com/omarSemgey/The-Loader/browser/bridge"
 	"github.com/omarSemgey/The-Loader/downloader"
@@ -24,11 +23,17 @@ import (
 func main() {
 	startMinimized := flag.Bool("minimized", false, "Start minimized to the system tray")
 	flag.Parse()
-	
+
+	// Capture the URI or other argument passed by the desktop entry.
+	request := ""
+	if args := flag.Args(); len(args) > 0 {
+		request = args[0]
+	}
+
 	lock, err := instance.Acquire()
 	if err != nil {
 		if errors.Is(err, instance.ErrAlreadyRunning) {
-			if notifyErr := instance.NotifyExisting(); notifyErr != nil {
+			if notifyErr := instance.NotifyExisting(request); notifyErr != nil {
 				log.Fatal(notifyErr)
 			}
 			return
@@ -37,17 +42,6 @@ func main() {
 		log.Fatal(err)
 	}
 	defer lock.Close()
-	defer os.Remove(filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "the-loader-instance.sock"))
-
-	showRequests := make(chan struct{}, 1)
-
-	instanceListener, err := instance.StartServer(showRequests)
-
-	if err != nil {
-		log.Fatal(err)
-	}
-	
-	defer instanceListener.Close()
 
 	closeLogging, err := logging.Setup("the-loader")
 	if err != nil {
@@ -61,7 +55,32 @@ func main() {
 	downloadManager, err := downloadmanager.NewManager()
 	if err != nil {
 		slog.Error("The download manager could not start, so the app is closing.", "error", err)
-		os.Exit(1)
+		return
+	}
+	defer downloadManager.Shutdown()
+
+	addMagnet := func(uri string) error {
+		_, err := downloadManager.AddTorrentWithMagnet(uri)
+		return err
+	}
+
+	showRequests := make(chan struct{}, 1)
+
+	instanceListener, err := instance.StartServer(showRequests, addMagnet)
+	if err != nil {
+		slog.Error("Could not start the instance server.", "error", err)
+		return
+	}
+
+	defer func() {
+		_ = instanceListener.Close()
+		_ = os.Remove(filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "the-loader-instance.sock"))
+	}()
+
+	if request != "" {
+		if err := instance.HandleRequest(request, showRequests, addMagnet); err != nil {
+			slog.Error("Could not handle the incoming request.", "error", err)
+		}
 	}
 
 	bridgeCtx, stopBridge := context.WithCancel(context.Background())
@@ -78,35 +97,14 @@ func main() {
 		*startMinimized,
 		ctx,
 		downloadManager.AddDownload,
-		downloadManager.ToggleDownload,
-		downloadManager.DeleteDownload,
-		downloadManager.DeleteFile,
+		downloadManager.ToggleItem,
+		downloadManager.RemoveItem,
+		downloadManager.DeleteItemFiles,
 		downloadManager.RetryDownload,
 		downloadManager.UpdateDownloadURL,
-		downloadManager.OpenFile,
-		downloadManager.OpenDownloadDirectory,
-
-		func() ([]gui.DownloadInfo, error) {
-			downloads, err := downloadManager.GetDownloads()
-			if err != nil {
-				return nil, err
-			}
-
-			result := make([]gui.DownloadInfo, 0, len(downloads))
-			for _, download := range downloads {
-				result = append(result, gui.DownloadInfo{
-					Info:            download.Info,
-					Progress:        download.Progress,
-					Speed:           download.Speed,
-					DownloadedBytes: download.DownloadedBytes,
-					ETA:             download.ETA,
-					ETAAvailable:    download.ETAAvailable,
-				})
-			}
-
-			return result, nil
-		},
-
+		downloadManager.OpenItem,
+		downloadManager.OpenItemDirectory,
+		downloadManager.GetDownloads,
 		downloadManager.Events(),
 		downloadManager.FileConflicts(),
 		downloadManager.SelectSpeedProfile,
@@ -115,6 +113,9 @@ func main() {
 		downloadManager.CreateSpeedProfile,
 		downloadManager.DeleteSpeedProfile,
 		showRequests,
+		downloadManager.AddTorrentWithFile,
+		downloadManager.GetTorrentFiles,
+		downloadManager.SetTorrentFiles,
 	)
 
 	stopBridge()
@@ -122,8 +123,6 @@ func main() {
 	if err := <-bridgeDone; err != nil {
 		slog.Error("Browser bridge shutdown failed", "error", err)
 	}
-
-	downloadManager.Shutdown()
 }
 
 func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) error {
@@ -131,7 +130,7 @@ func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) 
 
 	if runtimeDirectory == "" {
 		slog.Error("The browser bridge is turned off because XDG_RUNTIME_DIR is not set.")
-		return fmt.Errorf("XDG_RUNTIME_DIR is not set.")
+		return fmt.Errorf("XDG_RUNTIME_DIR is not set")
 	}
 
 	socketPath := filepath.Join(runtimeDirectory, "the-loader.sock")

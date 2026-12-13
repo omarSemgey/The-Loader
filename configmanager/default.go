@@ -15,6 +15,7 @@ var defaultValues = map[string]string{
 
 	"response_header_timeout": "20",
 	"limiter_burst":           "512000",
+	"torrent_limiter_burst":   "262144",
 
 	"initial_chunk_size": "4194304",
 	"min_chunk_size":     "1048576",

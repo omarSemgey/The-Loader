@@ -49,7 +49,7 @@ func showUpdateURLDialog(parent *gtk.ApplicationWindow, info DownloadInfo, onUpd
 	dialogStatus := newStatusBar()
 
 	urlEntry := gtk.NewEntry()
-	urlEntry.SetText(info.Info.URL)
+	urlEntry.SetText(info.URL)
 	urlEntry.AddCSSClass("field")
 
 	cancelButton := gtk.NewButtonWithLabel("Cancel")
@@ -74,7 +74,7 @@ func showUpdateURLDialog(parent *gtk.ApplicationWindow, info DownloadInfo, onUpd
 			return
 		}
 
-		if newURL == info.Info.URL {
+		if newURL == info.URL {
 			dialog.Close()
 			return
 		}
@@ -83,7 +83,7 @@ func showUpdateURLDialog(parent *gtk.ApplicationWindow, info DownloadInfo, onUpd
 		cancelButton.SetSensitive(false)
 		dialogStatus.info("Updating download URL...")
 
-		runAsync(func() error { return onUpdateURL(info.Info.ID, newURL) }, func(err error) {
+		runAsync(func() error { return onUpdateURL(info.Ref.ID, newURL) }, func(err error) {
 			updateButton.SetSensitive(true)
 			cancelButton.SetSensitive(true)
 

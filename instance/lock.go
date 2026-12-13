@@ -1,12 +1,14 @@
 package instance
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -23,7 +25,6 @@ func Acquire() (*os.File, error) {
 	lockPath := filepath.Join(runtimeDirectory, "the-loader.lock")
 
 	file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0600)
-
 	if err != nil {
 		return nil, fmt.Errorf("open instance lock: %w", err)
 	}
@@ -44,7 +45,7 @@ func Acquire() (*os.File, error) {
 
 func socketPath() (string, error) {
 	runtimeDirectory := os.Getenv("XDG_RUNTIME_DIR")
-	
+
 	if runtimeDirectory == "" {
 		return "", fmt.Errorf("XDG_RUNTIME_DIR is not set")
 	}
@@ -52,9 +53,8 @@ func socketPath() (string, error) {
 	return filepath.Join(runtimeDirectory, "the-loader-instance.sock"), nil
 }
 
-func NotifyExisting() error {
+func NotifyExisting(request string) error {
 	path, err := socketPath()
-
 	if err != nil {
 		return err
 	}
@@ -63,11 +63,16 @@ func NotifyExisting() error {
 
 	for time.Now().Before(deadline) {
 		conn, err := net.DialTimeout("unix", path, 200*time.Millisecond)
-		
+
 		if err == nil {
-			_, writeErr := conn.Write([]byte("show"))
-			conn.Close()
-			return writeErr
+			writeErr := json.NewEncoder(conn).Encode(request)
+			closeErr := conn.Close()
+
+			if writeErr != nil {
+				return fmt.Errorf("send request to running instance: %w", writeErr)
+			}
+
+			return closeErr
 		}
 
 		time.Sleep(50 * time.Millisecond)
@@ -76,55 +81,73 @@ func NotifyExisting() error {
 	return fmt.Errorf("could not contact the running The-Loader instance")
 }
 
-func StartServer(showRequests chan<- struct{}) (net.Listener, error) {
+func StartServer(
+	showRequests chan<- struct{},
+	addMagnet func(string) error,
+) (net.Listener, error) {
 	path, err := socketPath()
-
 	if err != nil {
 		return nil, err
 	}
 
-	
 	_ = os.Remove(path)
 
 	listener, err := net.Listen("unix", path)
-
 	if err != nil {
 		return nil, fmt.Errorf("listen on instance socket: %w", err)
 	}
 
 	if err := os.Chmod(path, 0600); err != nil {
 		listener.Close()
-
 		return nil, err
 	}
 
 	go func() {
 		for {
 			conn, err := listener.Accept()
-			
 			if err != nil {
 				return
 			}
 
-			go func() {
+			go func(conn net.Conn) {
 				defer conn.Close()
 
-				request := make([]byte, 4)
-				
-				if _, err := io.ReadFull(conn, request); err != nil {
+				var request string
+				if err := json.NewDecoder(conn).Decode(&request); err != nil {
+					slog.Warn("Could not read request from another instance.", "error", err)
 					return
 				}
 
-				if string(request) == "show" {
-					select {
-					case showRequests <- struct{}{}:
-					default:
-						// A show request is already queued.
-					}
+				if err := HandleRequest(request, showRequests, addMagnet); err != nil {
+					slog.Error("Could not handle request from another instance.", "error", err)
 				}
-			}()
+			}(conn)
 		}
 	}()
 
 	return listener, nil
+}
+
+func HandleRequest(
+	request string,
+	showRequests chan<- struct{},
+	addMagnet func(string) error,
+) error {
+	request = strings.TrimSpace(request)
+
+	if strings.HasPrefix(strings.ToLower(request), "magnet:") {
+		if addMagnet == nil {
+			return fmt.Errorf("magnet handler is not configured")
+		}
+
+		return addMagnet(request)
+	}
+
+	select {
+	case showRequests <- struct{}{}:
+	default:
+		// A show request is already queued.
+	}
+
+	return nil
 }

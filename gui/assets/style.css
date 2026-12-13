@@ -493,3 +493,82 @@ headerbar {
     box-shadow: none;
     border-bottom: 1px solid alpha(@outline_variant, 0.5);
 }
+
+.file-row {
+	min-height: 28px;
+	padding: 0 2px;
+}
+
+.tree-branch {
+	min-width: 20px;
+	background-repeat: no-repeat;
+}
+
+.tree-branch.is-middle {
+	background-image: linear-gradient(alpha(@outline, 0.6), alpha(@outline, 0.6)), linear-gradient(alpha(@outline, 0.6), alpha(@outline, 0.6));
+	background-size: 1px 100%, 11px 1px;
+	background-position: 9px 0px, 9px 14px;
+}
+
+.tree-branch.is-last {
+	background-image: linear-gradient(alpha(@outline, 0.6), alpha(@outline, 0.6)), linear-gradient(alpha(@outline, 0.6), alpha(@outline, 0.6));
+	background-size: 1px 14px, 11px 1px;
+	background-position: 9px 0px, 9px 14px;
+}
+
+.file-size {
+	font-size: 12px;
+	color: @on_surface_variant;
+	font-feature-settings: "tnum";
+}
+
+/* ---------- Checkboxes and expanders ---------- */
+
+checkbutton {
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+}
+
+checkbutton check {
+	min-width: 18px;
+	min-height: 18px;
+	margin: 0;
+	padding: 0;
+	border: 2px solid @outline;
+	border-radius: 6px;
+	box-shadow: none;
+	background-color: transparent;
+	color: @accent_fg_color;
+	transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+checkbutton check:hover {
+	border-color: @accent_color;
+}
+
+checkbutton check:checked,
+checkbutton check:indeterminate {
+	border-color: @accent_bg_color;
+	background-color: @accent_bg_color;
+}
+
+checkbutton check:checked {
+	-gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+checkbutton check:indeterminate {
+	-gtk-icon-source: -gtk-icontheme("list-remove-symbolic");
+}
+
+title arrow {
+	min-width: 16px;
+	min-height: 16px;
+	margin-right: 4px;
+	color: @on_surface_variant;
+	-gtk-icon-source: -gtk-icontheme("pan-end-symbolic");
+}
+
+title arrow:checked {
+	-gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
+}

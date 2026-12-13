@@ -16,6 +16,7 @@ type DownloadEvent struct {
 	Type       DownloadEventType
 	DownloadID int64
 	FileName   string
+	Kind       DownloadKind
 }
 
 func (m *Manager) Events() <-chan DownloadEvent {
@@ -51,4 +52,28 @@ func (m *Manager) handleDownloadFinished(downloadID int64, completed bool) {
 	}
 
 	m.publishDownloadEvent(eventType, downloadID)
+}
+
+func (m *Manager) publishTorrentEvent(eventType DownloadEventType, torrentID int64) {
+	if m.shuttingDown.Load() {
+		return
+	}
+
+	event := DownloadEvent{Type: eventType, Kind: KindTorrent, DownloadID: torrentID}
+
+	torrent, err := m.db.GetTorrent(torrentID)
+	if err == nil {
+		event.FileName = torrent.Name
+	}
+
+	m.events <- event
+}
+
+func (m *Manager) handleTorrentFinished(torrentID int64, completed bool) {
+	eventType := DownloadEventFailed
+	if completed {
+		eventType = DownloadEventCompleted
+	}
+
+	m.publishTorrentEvent(eventType, torrentID)
 }

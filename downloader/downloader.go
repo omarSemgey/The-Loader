@@ -1,10 +1,10 @@
 package downloader
 
 import (
+	"crypto/tls"
 	"net/http"
 	"sync"
 	"time"
-	"crypto/tls"
 
 	"golang.org/x/time/rate"
 
@@ -49,7 +49,7 @@ type Downloader struct {
 	ShuttingDown       bool
 }
 
-func newHTTPClient(timeout time.Duration,  maxConcurrentDownloads int, maxConnections int) *http.Client {
+func newHTTPClient(timeout time.Duration, maxConcurrentDownloads int, maxConnections int) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.ResponseHeaderTimeout = timeout
 	transport.ForceAttemptHTTP2 = false

@@ -11,15 +11,21 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/monitor"
+	"github.com/omarSemgey/The-Loader/torrentengine"
 )
 
 type DownloadInfo struct {
-	Info            database.Download
+	Ref             DownloadRef
+	Name            string
+	State           database.DownloadState
+	FileSize        int64
+	URL             string // HTTP only
+	Chunked         bool   // HTTP only
 	Progress        float64
 	Speed           int64
 	DownloadedBytes int64
-	ETA time.Duration
-	ETAAvailable bool
+	ETA             time.Duration
+	ETAAvailable    bool
 }
 
 func (m *Manager) ResumeInterruptedDownloads() error {
@@ -44,11 +50,11 @@ func (m *Manager) ResumeInterruptedDownloads() error {
 	return nil
 }
 
-func initConfigs(configManager *configmanager.ConfigManager) (downloader.DownloaderConfig, monitor.MonitorConfig, error) {
+func initConfigs(configManager *configmanager.ConfigManager) (downloader.DownloaderConfig, monitor.MonitorConfig, torrentengine.TorrentConfig, error) {
 	configs, err := configManager.InitConfigs()
 
 	if err != nil {
-		return downloader.DownloaderConfig{}, monitor.MonitorConfig{}, err
+		return downloader.DownloaderConfig{}, monitor.MonitorConfig{}, torrentengine.TorrentConfig{}, err
 	}
 
 	monitorConfig := monitor.MonitorConfig{
@@ -85,7 +91,12 @@ func initConfigs(configManager *configmanager.ConfigManager) (downloader.Downloa
 		},
 	}
 
-	return downloadConfig, monitorConfig, nil
+	torrentConfig := torrentengine.TorrentConfig{
+		DownloadDirectory: configs.DownloadDirectory,
+		LimiterBurst:      configs.TorrentLimiterBurst,
+	}
+
+	return downloadConfig, monitorConfig, torrentConfig, nil
 }
 
 func (m *Manager) initSpeedLimits() {
@@ -94,6 +105,7 @@ func (m *Manager) initSpeedLimits() {
 	for _, profile := range profiles {
 		if profile.Selected {
 			m.downloader.SetMaxDownloadSpeed(profile.MaxDownloadSpeed)
+			m.torrentEngine.SetMaxDownloadSpeed(profile.MaxDownloadSpeed)
 			break
 		}
 	}
@@ -117,7 +129,7 @@ func initDB() (*database.Store, error) {
 		return nil, fmt.Errorf("create application data directory: %w", err)
 	}
 
-	sqlDB, err := database.InitDB(filepath.Join(dataDirectory, "downloads.db"))
+	sqlDB, err := database.InitDB(filepath.Join(dataDirectory, "the-loader.db"))
 	if err != nil {
 		return nil, err
 	}
@@ -161,6 +173,20 @@ func (m *Manager) InitProgress() error {
 		}
 
 		m.monitor.RegisterDownload(download.ID, downloadedBytes, download.FileSize)
+	}
+
+	torrents, err := m.db.GetTorrentSummaries()
+	if err != nil {
+		return err
+	}
+
+	for _, torrent := range torrents {
+		switch torrent.State {
+		case database.Completed:
+			m.torrentMonitor.RegisterDownload(torrent.ID, torrent.TotalSize, torrent.TotalSize)
+		case database.Failed:
+			m.torrentMonitor.RegisterDownload(torrent.ID, 0, torrent.TotalSize)
+		}
 	}
 
 	return nil

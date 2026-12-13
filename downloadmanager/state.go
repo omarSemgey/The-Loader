@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 
 	"github.com/omarSemgey/The-Loader/database"
 )
@@ -42,6 +43,19 @@ func (m *Manager) ToggleDownload(downloadID int64) error {
 		return nil
 	}
 	return m.downloader.ToggleDownload(downloadID)
+}
+
+func (m *Manager) toggleTorrent(torrentID int64) error {
+	torrent, err := m.db.GetTorrent(torrentID)
+	if err != nil {
+		return err
+	}
+
+	if torrent.State == database.Downloading {
+		return m.torrentEngine.Pause(torrentID)
+	}
+
+	return m.torrentEngine.Resume(torrentID)
 }
 
 func (m *Manager) RetryDownload(downloadID int64) error {
@@ -154,4 +168,61 @@ func (m *Manager) DeleteDownload(downloadID int64) error {
 	}
 
 	return m.db.DeleteDownload(downloadID)
+}
+
+func (m *Manager) DeleteTorrentFile(torrentID int64) error {
+	if m.shuttingDown.Load() {
+		return nil
+	}
+
+	torrent, err := m.db.GetTorrent(torrentID)
+	if err != nil {
+		return err
+	}
+
+	dataPath, err := m.torrentDataPath(torrent)
+	if err != nil {
+		return err
+	}
+
+	err = m.torrentEngine.Remove(torrentID)
+	if err != nil {
+		return err
+	}
+
+	if dataPath != "" {
+		err = os.RemoveAll(dataPath)
+		if err != nil {
+			return err
+		}
+	}
+
+	return m.db.DeleteTorrent(torrentID)
+}
+
+func (m *Manager) DeleteTorrent(torrentID int64) error {
+	if m.shuttingDown.Load() {
+		return nil
+	}
+
+	err := m.torrentEngine.Remove(torrentID)
+	if err != nil {
+		return err
+	}
+
+	return m.db.DeleteTorrent(torrentID)
+}
+
+func (m *Manager) torrentDataPath(torrent database.Torrent) (string, error) {
+	if torrent.TotalSize == 0 {
+		return "", nil
+	}
+
+	name := torrent.Name
+
+	if name == "" || name == "." || name == ".." || filepath.Base(name) != name {
+		return "", fmt.Errorf("torrent %d has an unsafe name %q, refusing to delete its data", torrent.ID, name)
+	}
+
+	return filepath.Join(m.torrentEngine.TorrentConfig.DownloadDirectory, name), nil
 }

@@ -22,7 +22,7 @@ func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
 	if d.ShuttingDown {
 		return
 	}
-	
+
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 
@@ -41,7 +41,6 @@ func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
 		cancel()
 		return
 	}
-
 
 	d.workers.Add(1)
 
