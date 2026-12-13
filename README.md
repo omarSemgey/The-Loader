@@ -124,4 +124,4 @@ A Matugen template is provided in `extras/matugen-template`. Configure Matugen t
 
 ## Liscense
 
-download it, use it, copy it, edit the code, fork it. idc
+download it, use it, copy it, fork it. idc
