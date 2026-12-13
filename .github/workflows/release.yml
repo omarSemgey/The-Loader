@@ -3,7 +3,8 @@ name: Build and Release
 
 on:
   push:
-
+    branches:
+      - '**'
 permissions:
   contents: write
 
@@ -66,10 +67,10 @@ jobs:
             SHA256SUMS
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          tag_name: v1.0.0
+          overwrite_files: true
           fail_on_unmatched_files: true
           files: |
             the-loader.tar.zst
