@@ -19,7 +19,7 @@
         version = "0.1.0";
 
         src = ./.;
-        vendorHash = "sha256-+B8PPU8oJHZGGlF5O6DwifwGcGfFcDwHIYmRkhYMtbE=";
+        vendorHash = "sha256-tHklfq4cRiXkncoPP3edpijEgRSh/FgXbpdzPBsUxMU=";
 
         nativeBuildInputs = [
           unstable.pkg-config
