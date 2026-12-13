@@ -50,20 +50,20 @@ jobs:
                 exit 1
               fi
 
-              install -m 644 "$package" /workspace/the-loader.tar.zst
+              install -m 644 "$package" /workspace/the-loader.pkg.tar.zst
             '
 
       - name: Generate checksums
         run: |
-          sha256sum the-loader.tar.zst > SHA256SUMS
-          ls -lh the-loader.tar.zst SHA256SUMS
+          sha256sum the-loader.pkg.tar.zst > SHA256SUMS
+          ls -lh the-loader.pkg.tar.zst SHA256SUMS
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: the-loader
           path: |
-            the-loader.tar.zst
+            the-loader.pkg.tar.zst
             SHA256SUMS
 
       - name: Publish GitHub Release
@@ -73,5 +73,5 @@ jobs:
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
-            the-loader.tar.zst
+            the-loader.pkg.tar.zst
             SHA256SUMS
