@@ -22,6 +22,14 @@ func (m *Manager) GetTorrentFiles(torrentID int64) (string, []TorrentFile, error
 	return torrent.Name, files, nil
 }
 
+func (m *Manager) GetTorrentMagnet(torrentID int64) (string, error) {
+	if m.shuttingDown.Load() {
+		return "", nil
+	}
+
+	return m.torrentEngine.MagnetURI(torrentID)
+}
+
 func (m *Manager) SetTorrentFiles(torrentID int64, selectedIndexes []int, start bool) error {
 	if m.shuttingDown.Load() {
 		return nil

@@ -156,14 +156,25 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 	}
 
 	if isTorrent {
-		add("Select files", func() {
-			if r.state == "completed" {
-				status.show("This torrent has already finished downloading", true)
-				return
-			}
+		add("Copy magnet link", func() {
+			var magnet string
 
-			showTorrentFilesDialog(r.w.window, ref.ID, false, h, status)
+			runAsync(func() error {
+				var err error
+				magnet, err = h.getTorrentMagnet(ref.ID)
+
+				return err
+			}, func(err error) {
+				if err != nil {
+					status.failed("Could not create the magnet link", err)
+					return
+				}
+
+				r.w.window.Clipboard().SetText(magnet)
+				status.info("Magnet link copied to the clipboard")
+			})
 		})
+		add("Select files", func() { showTorrentFilesDialog(r.w.window, ref.ID, false, h, status) })
 	}
 
 	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(ref) })

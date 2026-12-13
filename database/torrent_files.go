@@ -129,3 +129,4 @@ func (s *Store) SetTorrentTotalSize(torrentID, totalSize int64) error {
 
 	return nil
 }
+

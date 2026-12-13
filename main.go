@@ -116,6 +116,7 @@ func main() {
 		downloadManager.AddTorrentWithFile,
 		downloadManager.GetTorrentFiles,
 		downloadManager.SetTorrentFiles,
+		downloadManager.GetTorrentMagnet,
 	)
 
 	stopBridge()

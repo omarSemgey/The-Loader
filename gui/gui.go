@@ -47,6 +47,7 @@ type handlers struct {
 	deleteSpeedProfile func(int64) error
 	getTorrentFiles    func(int64) (string, []downloadmanager.TorrentFile, error)
 	setTorrentFiles    func(int64, []int, bool) error
+	getTorrentMagnet func(int64) (string, error)
 }
 
 func Run(
@@ -72,6 +73,7 @@ func Run(
 	onAddTorrentFile func(io.Reader) (int64, error),
 	onGetTorrentFiles func(int64) (string, []downloadmanager.TorrentFile, error),
 	onSetTorrentFiles func(int64, []int, bool) error,
+	onGetTorrentMagnet func(int64) (string, error),
 ) {
 	h := &handlers{
 		add:                onAdd,
@@ -91,6 +93,7 @@ func Run(
 		deleteSpeedProfile: onDeleteSpeedProfile,
 		getTorrentFiles:    onGetTorrentFiles,
 		setTorrentFiles:    onSetTorrentFiles,
+		getTorrentMagnet: onGetTorrentMagnet,
 	}
 
 	trayIcon, _, err := image.Decode(bytes.NewReader(trayIconPNG))
