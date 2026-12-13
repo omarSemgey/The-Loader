@@ -24,9 +24,7 @@ func (e *TorrentEngine) Resume(id int64) error {
 		return err
 	}
 
-	foundTorrent.AllowDataDownload()
-
-	return e.db.SetTorrentDownloading(id)
+	return e.startTorrent(id, foundTorrent)
 }
 
 func (e *TorrentEngine) Remove(id int64) error {

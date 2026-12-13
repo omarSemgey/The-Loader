@@ -91,6 +91,10 @@ func (e *TorrentEngine) SetSelectedFiles(id int64, selectedIndexes []int) error 
 	if err != nil {
 		return err
 	}
-
-	return e.applySelection(id, foundTorrent)
+	
+	err = e.applySelection(id, foundTorrent)
+	if err != nil {
+		return err
+	}
+	return e.startTorrent(id, foundTorrent)
 }
