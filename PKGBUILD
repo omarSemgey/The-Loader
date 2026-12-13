@@ -1,3 +1,4 @@
+
 # Maintainer: Omar Semgey omar.semgey@gmail.com
 
 pkgname=the-loader
@@ -18,39 +19,46 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "$pkgname"
-    git describe --tags --exact-match | sed 's/^v//'
+
+    local version
+
+    if version="$(git describe --tags --exact-match 2>/dev/null)"; then
+        printf '%s\n' "${version#v}"
+    else
+        printf 'r%s.%s\n' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    fi
 }
 
 prepare() {
-  cd "$pkgname"
-  export GOPATH="$srcdir/gopath"
-  export GOFLAGS='-modcacherw'
-  go mod download
+    cd "$pkgname"
+    export GOPATH="$srcdir/gopath"
+    export GOFLAGS='-modcacherw'
+    go mod download
 }
 
 build() {
-  cd "$pkgname"
-  export GOPATH="$srcdir/gopath"
-  export CGO_ENABLED=1
-  export CGO_CPPFLAGS="${CPPFLAGS}"
-  export CGO_CFLAGS="${CFLAGS}"
-  export CGO_CXXFLAGS="${CXXFLAGS}"
-  export CGO_LDFLAGS="${LDFLAGS}"
-  export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+    cd "$pkgname"
+    export GOPATH="$srcdir/gopath"
+    export CGO_ENABLED=1
+    export CGO_CPPFLAGS="${CPPFLAGS}"
+    export CGO_CFLAGS="${CFLAGS}"
+    export CGO_CXXFLAGS="${CXXFLAGS}"
+    export CGO_LDFLAGS="${LDFLAGS}"
+    export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
 
-  go build -o build/the-loader .
-  go build -o build/the-loader-native-host ./browser/native
+    go build -o build/the-loader .
+    go build -o build/the-loader-native-host ./browser/native
 }
 
 package() {
-  cd "$pkgname"
+    cd "$pkgname"
 
-  install -Dm755 build/the-loader build/the-loader-native-host -t "$pkgdir/usr/bin/"
+    install -Dm755 build/the-loader build/the-loader-native-host -t "$pkgdir/usr/bin/"
 
-  install -Dm644 app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/the-loader.png"
-  install -Dm644 browser/extension/the-loader.xpi browser/extension/manifest.json -t "$pkgdir/usr/share/the-loader/"
+    install -Dm644 app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/the-loader.png"
+    install -Dm644 browser/extension/the-loader.xpi browser/extension/manifest.json -t "$pkgdir/usr/share/the-loader/"
 
-  install -Dm644 /dev/stdin "$pkgdir/usr/lib/mozilla/native-messaging-hosts/the_loader.json" <<EOF
+    install -Dm644 /dev/stdin "$pkgdir/usr/lib/mozilla/native-messaging-hosts/the_loader.json" <<EOF
 {
   "name": "the_loader",
   "description": "The-Loader native messaging host",
@@ -60,7 +68,7 @@ package() {
 }
 EOF
 
-  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/the-loader.desktop" <<EOF
+    install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/the-loader.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=The Loader
