@@ -100,7 +100,7 @@ func main() {
 		downloadManager.ToggleItem,
 		downloadManager.RemoveItem,
 		downloadManager.DeleteItemFiles,
-		downloadManager.RetryDownload,
+		downloadManager.RetryItem,
 		downloadManager.UpdateDownloadURL,
 		downloadManager.OpenItem,
 		downloadManager.OpenItemDirectory,

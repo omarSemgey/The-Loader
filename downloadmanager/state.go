@@ -72,6 +72,19 @@ func (m *Manager) RetryDownload(downloadID int64) error {
 	return m.downloader.ResumeDownload(downloadID, false)
 }
 
+func (m *Manager) RetryTorrent(id int64) error{
+	if m.shuttingDown.Load() {
+		return nil
+	}
+	
+	err := m.torrentEngine.Retry(id)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (m *Manager) UpdateDownloadURL(downloadID int64, url string) error {
 	if m.shuttingDown.Load() {
 		return nil

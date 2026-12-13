@@ -149,8 +149,9 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 		return add(label, func() { r.runAction(work, okMessage) })
 	}
 
+	action("Retry", "Retry requested", func() error { return h.retry(ref) })
+
 	if !isTorrent {
-		action("Retry", "Retry requested", func() error { return h.retry(ref.ID) })
 		add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.updateURL, status) })
 	}
 

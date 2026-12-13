@@ -24,6 +24,18 @@ func (m *Manager) ToggleItem(ref DownloadRef) error {
 	return m.ToggleDownload(ref.ID)
 }
 
+func (m *Manager) RetryItem(ref DownloadRef) error {
+	if m.shuttingDown.Load() {
+		return nil
+	}
+
+	if ref.Kind == KindTorrent {
+		return m.RetryTorrent(ref.ID)
+	}
+
+	return m.RetryDownload(ref.ID)
+}
+
 func (m *Manager) RemoveItem(ref DownloadRef) error {
 	if ref.Kind == KindTorrent {
 		return m.DeleteTorrent(ref.ID)

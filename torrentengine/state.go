@@ -43,3 +43,21 @@ func (e *TorrentEngine) Remove(id int64) error {
 
 	return nil
 }
+
+func (e *TorrentEngine) Retry(id int64) error{
+	torrent, err := e.db.GetTorrent(id)
+	if err != nil {
+		return err
+	}
+	
+	_, err = e.addSavedTorrent(torrent)
+	if err != nil {
+		return err
+	}
+	
+	err = e.Resume(id)
+	if err != nil {
+		return err
+	}
+	return nil
+}

@@ -35,7 +35,7 @@ type handlers struct {
 	toggle             func(downloadmanager.DownloadRef) error
 	remove             func(downloadmanager.DownloadRef) error
 	deleteFile         func(downloadmanager.DownloadRef) error
-	retry              func(int64) error
+	retry              func(downloadmanager.DownloadRef) error
 	updateURL          func(int64, string) error
 	openFile           func(downloadmanager.DownloadRef) error
 	openDirectory      func(downloadmanager.DownloadRef) error
@@ -56,7 +56,7 @@ func Run(
 	onToggle func(downloadmanager.DownloadRef) error,
 	onDelete func(downloadmanager.DownloadRef) error,
 	onDeleteFile func(downloadmanager.DownloadRef) error,
-	onRetry func(int64) error,
+	onRetry func(downloadmanager.DownloadRef) error,
 	onUpdateURL func(int64, string) error,
 	onOpenFile func(downloadmanager.DownloadRef) error,
 	onOpenDirectory func(downloadmanager.DownloadRef) error,

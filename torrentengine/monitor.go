@@ -25,7 +25,6 @@ func (e *TorrentEngine) monitorTorrent(id int64, monitoredTorrent *torrent.Torre
 					e.onFinished(id, true)
 				}
 
-				monitoredTorrent.Drop()
 				return
 			}
 
