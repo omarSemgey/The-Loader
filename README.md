@@ -130,6 +130,6 @@ The Loader reads `~/.config/gtk-4.0/colors.css`, the file Matugen generates, and
 
 A Matugen template is provided in `extras/matugen-template`. Configure Matugen to generate the file at `~/.config/gtk-4.0/colors.css` using this template.
 
-## Liscense
+## License
 
 download it, use it, copy it, fork it. idc
