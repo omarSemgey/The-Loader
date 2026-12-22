@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -68,9 +67,7 @@ func TestConcurrentDownloads(t *testing.T) {
 		}
 
 		if actualRequests.Load() >= 2 {
-			releaseOnce.Do(func() {
-				close(bothStarted)
-			})
+			releaseOnce.Do(func() { close(bothStarted) })
 		}
 
 		select {
@@ -119,43 +116,10 @@ func TestConcurrentDownloads(t *testing.T) {
 		t.Errorf("expected 2 actual download requests, got %d", got)
 	}
 
-	downloads, err := manager.GetDownloads()
-	if err != nil {
-		t.Fatalf("failed to get downloads: %v", err)
-	}
-
-	expected := map[int64][]byte{
-		firstID:  files["/first.bin"],
-		secondID: files["/second.bin"],
-	}
-
-	for _, download := range downloads {
-		want, exists := expected[download.Info.ID]
-		if !exists {
-			continue
+	expected := map[int64][]byte{firstID: files["/first.bin"], secondID: files["/second.bin"]}
+	for id, want := range expected {
+		if !bytes.Equal(readCompletedDownload(t, manager, id), want) {
+			t.Errorf("download %d: file contents do not match", id)
 		}
-
-		if string(download.Info.State) != "completed" {
-			t.Errorf(
-				"download %d: expected completed state, got %q",
-				download.Info.ID,
-				download.Info.State,
-			)
-		}
-
-		actual, err := os.ReadFile(download.Info.FilePath)
-		if err != nil {
-			t.Fatalf("failed to read download %d: %v", download.Info.ID, err)
-		}
-
-		if !bytes.Equal(actual, want) {
-			t.Errorf("download %d: file contents do not match", download.Info.ID)
-		}
-
-		delete(expected, download.Info.ID)
-	}
-
-	for id := range expected {
-		t.Errorf("download %d was not found in manager results", id)
 	}
 }

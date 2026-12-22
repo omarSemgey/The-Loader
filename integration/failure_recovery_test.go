@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -21,10 +20,7 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 
-	expectedContent := bytes.Repeat(
-		[]byte("The-Loader failure recovery integration test.\n"),
-		64*1024,
-	)
+	expectedContent := bytes.Repeat([]byte("The-Loader failure recovery integration test.\n"), 64*1024)
 
 	var failedOnce atomic.Bool
 	var failedRequests atomic.Int32
@@ -63,9 +59,7 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 		}
 
 		if rangeHeader == "bytes=0-0" {
-			w.Header().Set("Content-Range", fmt.Sprintf(
-				"bytes 0-0/%d", len(expectedContent),
-			))
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes 0-0/%d", len(expectedContent)))
 			w.Header().Set("Content-Length", "1")
 			w.WriteHeader(http.StatusPartialContent)
 			_, _ = w.Write(expectedContent[:1])
@@ -80,12 +74,7 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 
 		successfulRangeRequests.Add(1)
 
-		w.Header().Set("Content-Range", fmt.Sprintf(
-			"bytes %d-%d/%d",
-			start,
-			end,
-			len(expectedContent),
-		))
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(expectedContent)))
 		w.Header().Set("Content-Length", strconv.Itoa(end-start+1))
 
 		w.WriteHeader(http.StatusPartialContent)
@@ -119,33 +108,7 @@ func TestDownloadRecoversFromTransientFailure(t *testing.T) {
 		t.Fatal("expected successful range requests after the failure")
 	}
 
-	downloads, err := manager.GetDownloads()
-	if err != nil {
-		t.Fatalf("GetDownloads failed: %v", err)
-	}
-
-	var downloadedFile string
-
-	for _, download := range downloads {
-		if download.Info.ID == downloadID {
-			downloadedFile = download.Info.FilePath
-
-			if string(download.Info.State) != "completed" {
-				t.Fatalf("expected completed state, got %q", download.Info.State)
-			}
-
-			break
-		}
-	}
-
-	if downloadedFile == "" {
-		t.Fatal("download was not found in the database")
-	}
-
-	actualContent, err := os.ReadFile(downloadedFile)
-	if err != nil {
-		t.Fatalf("failed to read downloaded file: %v", err)
-	}
+	actualContent := readCompletedDownload(t, manager, downloadID)
 
 	if !bytes.Equal(actualContent, expectedContent) {
 		t.Fatal("downloaded file contents do not match")

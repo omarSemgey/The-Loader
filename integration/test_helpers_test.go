@@ -1,6 +1,8 @@
 package integration_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -13,9 +15,7 @@ func handleFileConflicts(t *testing.T, manager *downloadmanager.Manager) {
 
 	done := make(chan struct{})
 
-	t.Cleanup(func() {
-		close(done)
-	})
+	t.Cleanup(func() { close(done) })
 
 	go func() {
 		for {
@@ -34,11 +34,23 @@ func handleFileConflicts(t *testing.T, manager *downloadmanager.Manager) {
 	}()
 }
 
-func waitForDownloadsCompletion(
-	t *testing.T,
-	manager *downloadmanager.Manager,
-	downloadIDs ...int64,
-) {
+func readCompletedDownload(t *testing.T, manager *downloadmanager.Manager, downloadID int64) []byte {
+	t.Helper()
+
+	download := getRangeTestDownload(t, manager, downloadID)
+	if string(download.State) != "completed" {
+		t.Fatalf("download %d: expected completed state, got %q", downloadID, download.State)
+	}
+
+	content, err := os.ReadFile(filepath.Join(manager.GetConfig().DownloadDirectory, download.Name))
+	if err != nil {
+		t.Fatalf("failed to read download %d: %v", downloadID, err)
+	}
+
+	return content
+}
+
+func waitForDownloadsCompletion(t *testing.T, manager *downloadmanager.Manager, downloadIDs ...int64) {
 	t.Helper()
 
 	pending := make(map[int64]struct{}, len(downloadIDs))

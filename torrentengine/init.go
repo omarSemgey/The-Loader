@@ -17,7 +17,7 @@ func (e *TorrentEngine) LoadTorrents() {
 	}
 
 	for _, savedTorrent := range torrents {
-		if savedTorrent.State == database.Paused {
+		if savedTorrent.State != database.Downloading && savedTorrent.State != database.Queued {
 			continue
 		}
 		

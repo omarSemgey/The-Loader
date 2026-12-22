@@ -35,12 +35,7 @@ func TestRangeDownload(t *testing.T) {
 
 		rangeRequests.Add(1)
 
-		w.Header().Set("Content-Range", fmt.Sprintf(
-			"bytes %d-%d/%d",
-			start,
-			end,
-			len(expectedContent),
-		))
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(expectedContent)))
 		w.Header().Set("Content-Length", fmt.Sprint(end-start+1))
 		w.WriteHeader(http.StatusPartialContent)
 		_, _ = w.Write(expectedContent[start : end+1])
@@ -57,24 +52,10 @@ func TestRangeDownload(t *testing.T) {
 	waitForDownloadCompletion(t, manager, downloadID, 30*time.Second)
 
 	if rangeRequests.Load() < 2 {
-		t.Fatalf(
-			"expected multiple range requests, got %d",
-			rangeRequests.Load(),
-		)
+		t.Fatalf("expected multiple range requests, got %d", rangeRequests.Load())
 	}
 
-	download := getRangeTestDownload(t, manager, downloadID)
-
-	if string(download.Info.State) != "completed" {
-		t.Fatalf("expected completed state, got %s", download.Info.State)
-	}
-
-	actualContent, err := os.ReadFile(download.Info.FilePath)
-	if err != nil {
-		t.Fatalf("failed to read downloaded file: %v", err)
-	}
-
-	if !bytes.Equal(actualContent, expectedContent) {
+	if !bytes.Equal(readCompletedDownload(t, manager, downloadID), expectedContent) {
 		t.Fatal("downloaded file does not match expected content")
 	}
 }
@@ -109,10 +90,7 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 		}
 
 		if start == 0 && end == 0 {
-			w.Header().Set("Content-Range", fmt.Sprintf(
-				"bytes 0-0/%d",
-				len(expectedContent),
-			))
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes 0-0/%d", len(expectedContent)))
 			w.Header().Set("Content-Length", "1")
 			w.WriteHeader(http.StatusPartialContent)
 			_, _ = w.Write(expectedContent[:1])
@@ -121,20 +99,12 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 
 		rangeRequests.Add(1)
 
-		w.Header().Set("Content-Range", fmt.Sprintf(
-			"bytes %d-%d/%d",
-			start,
-			end,
-			len(expectedContent),
-		))
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, len(expectedContent)))
 		w.Header().Set("Content-Length", fmt.Sprint(end-start+1))
 		w.WriteHeader(http.StatusPartialContent)
 
 		if blockInitialRequests.Load() {
-			partialSize := 64 * 1024
-			if end-start+1 < partialSize {
-				partialSize = end - start + 1
-			}
+			partialSize := min(end-start+1, 64*1024)
 
 			_, _ = w.Write(expectedContent[start : start+partialSize])
 
@@ -194,7 +164,7 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 
 	waitForRangeTestCondition(t, 10*time.Second, func() bool {
 		download := getRangeTestDownloadWithoutFatal(manager, downloadID)
-		return download != nil && string(download.Info.State) == "paused"
+		return download != nil && string(download.State) == "paused"
 	})
 
 	if err := manager.ToggleDownload(downloadID); err != nil {
@@ -203,18 +173,7 @@ func TestPauseResumeRangeDownload(t *testing.T) {
 
 	waitForDownloadCompletion(t, manager, downloadID, 60*time.Second)
 
-	download := getRangeTestDownload(t, manager, downloadID)
-
-	if string(download.Info.State) != "completed" {
-		t.Fatalf("expected completed state, got %s", download.Info.State)
-	}
-
-	actualContent, err := os.ReadFile(download.Info.FilePath)
-	if err != nil {
-		t.Fatalf("failed to read downloaded file: %v", err)
-	}
-
-	if !bytes.Equal(actualContent, expectedContent) {
+	if !bytes.Equal(readCompletedDownload(t, manager, downloadID), expectedContent) {
 		t.Fatal("downloaded file does not match expected content")
 	}
 
@@ -262,12 +221,7 @@ func parseTestRange(header string, fileSize int) (int, int, bool) {
 	return start, end, true
 }
 
-func waitForDownloadCompletion(
-	t *testing.T,
-	manager *downloadmanager.Manager,
-	downloadID int64,
-	timeout time.Duration,
-) {
+func waitForDownloadCompletion(t *testing.T, manager *downloadmanager.Manager, downloadID int64, timeout time.Duration) {
 	t.Helper()
 
 	timer := time.NewTimer(timeout)
@@ -293,11 +247,7 @@ func waitForDownloadCompletion(
 	}
 }
 
-func waitForRangeTestCondition(
-	t *testing.T,
-	timeout time.Duration,
-	condition func() bool,
-) {
+func waitForRangeTestCondition(t *testing.T, timeout time.Duration, condition func() bool) {
 	t.Helper()
 
 	deadline := time.Now().Add(timeout)
@@ -313,11 +263,7 @@ func waitForRangeTestCondition(
 	t.Fatal("timed out waiting for condition")
 }
 
-func getRangeTestDownload(
-	t *testing.T,
-	manager *downloadmanager.Manager,
-	downloadID int64,
-) downloadmanager.DownloadInfo {
+func getRangeTestDownload(t *testing.T, manager *downloadmanager.Manager, downloadID int64) downloadmanager.DownloadInfo {
 	t.Helper()
 
 	download := getRangeTestDownloadWithoutFatal(manager, downloadID)
@@ -328,17 +274,14 @@ func getRangeTestDownload(
 	return *download
 }
 
-func getRangeTestDownloadWithoutFatal(
-	manager *downloadmanager.Manager,
-	downloadID int64,
-) *downloadmanager.DownloadInfo {
+func getRangeTestDownloadWithoutFatal(manager *downloadmanager.Manager, downloadID int64) *downloadmanager.DownloadInfo {
 	downloads, err := manager.GetDownloads()
 	if err != nil {
 		return nil
 	}
 
 	for i := range downloads {
-		if downloads[i].Info.ID == downloadID {
+		if downloads[i].Ref.ID == downloadID {
 			return &downloads[i]
 		}
 	}
