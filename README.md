@@ -71,7 +71,7 @@ Then add it to your system packages:
 
 ```nix
 environment.systemPackages = [
-  inputs.the-loader.packages.${pkgs.system}.default
+  inputs.the-loader.packages.${pkgs.stdenv.hostPlatform.system}.default
 ];
 ```
 
