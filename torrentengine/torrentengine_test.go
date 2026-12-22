@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/omarSemgey/The-Loader/database"
+	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
-	"golang.org/x/time/rate"
 )
 
 func TestAddTorrentFile(t *testing.T) {
@@ -220,30 +220,6 @@ func TestSetTorrentFinishedCallback(t *testing.T) {
 	}
 }
 
-func TestSetMaxDownloadSpeed(t *testing.T) {
-	engine := newTestEngine(t)
-
-	tests := []struct {
-		name  string
-		speed int64
-		want  rate.Limit
-	}{
-		{"positive limit", 1024 * 1024, rate.Limit(1024 * 1024)},
-		{"zero means unlimited", 0, rate.Inf},
-		{"negative means unlimited", -1, rate.Inf},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			engine.SetMaxDownloadSpeed(test.speed)
-
-			if got := engine.downloadLimiter.Limit(); got != test.want {
-				t.Errorf("expected limit %v, got %v", test.want, got)
-			}
-		})
-	}
-}
-
 func TestAddSavedTorrent(t *testing.T) {
 	engine := newTestEngine(t)
 	fixture := newTorrentFixture(t)
@@ -329,10 +305,9 @@ func TestNewTorrentEngine(t *testing.T) {
 
 	config := TorrentConfig{
 		DownloadDirectory: t.TempDir(),
-		LimiterBurst:      4096,
 	}
 
-	engine, err := NewTorrentEngine(config, db, &monitor.Monitor{})
+	engine, err := NewTorrentEngine(config, db, &monitor.Monitor{}, limiter.New(4096))
 	if err != nil {
 		t.Fatalf("NewTorrentEngine failed: %v", err)
 	}
@@ -348,13 +323,4 @@ func TestNewTorrentEngine(t *testing.T) {
 			config, engine.TorrentConfig)
 	}
 
-	if engine.downloadLimiter.Burst() != config.LimiterBurst {
-		t.Errorf("expected limiter burst %d, got %d",
-			config.LimiterBurst, engine.downloadLimiter.Burst())
-	}
-
-	if engine.downloadLimiter.Limit() != rate.Inf {
-		t.Errorf("expected unlimited initial speed, got %v",
-			engine.downloadLimiter.Limit())
-	}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/omarSemgey/The-Loader/configmanager"
 	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
 	"github.com/omarSemgey/The-Loader/torrentengine"
 )
@@ -23,6 +24,7 @@ type Manager struct {
 	shuttingDown   atomic.Bool
 	fileConflicts  chan FileConflictRequest
 	shutdownOnce   sync.Once
+	speedLimiter   *limiter.Limiter
 }
 
 func NewManager() (*Manager, error) {
@@ -47,10 +49,12 @@ func NewManager() (*Manager, error) {
 
 	downloadMonitor := monitor.NewMonitor(monitorConfig)
 
-	downloader := downloader.NewDownloader(db, downloadMonitor, downloadConfig)
+	speedLimiter := limiter.New(downloadConfig.LimiterBurst)
+
+	downloader := downloader.NewDownloader(db, downloadMonitor, downloadConfig, speedLimiter)
 
 	torrentMonitor := monitor.NewMonitor(monitorConfig)
-	torrentEngine, err := torrentengine.NewTorrentEngine(torrentConfig, db, torrentMonitor)
+	torrentEngine, err := torrentengine.NewTorrentEngine(torrentConfig, db, torrentMonitor, speedLimiter)
 
 	if err != nil {
 		return nil, err
@@ -65,6 +69,7 @@ func NewManager() (*Manager, error) {
 		fileConflicts:  make(chan FileConflictRequest),
 		torrentEngine:  torrentEngine,
 		torrentMonitor: torrentMonitor,
+		speedLimiter: speedLimiter,
 	}
 
 	downloader.SetDownloadFinishedCallback(manager.handleDownloadFinished)

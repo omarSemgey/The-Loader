@@ -13,7 +13,6 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 	"github.com/omarSemgey/The-Loader/database"
 	"github.com/omarSemgey/The-Loader/monitor"
-	"golang.org/x/time/rate"
 )
 
 type torrentFixture struct {
@@ -57,14 +56,12 @@ func newTestEngine(t *testing.T) *TorrentEngine {
 	}
 
 	engine := &TorrentEngine{
-		client:          client,
-		db:              db,
-		monitor:         &monitor.Monitor{},
-		hashes:          make(map[int64]metainfo.Hash),
-		downloadLimiter: rate.NewLimiter(rate.Inf, 1024*1024),
+		client:  client,
+		db:      db,
+		monitor: &monitor.Monitor{},
+		hashes:  make(map[int64]metainfo.Hash),
 		TorrentConfig: TorrentConfig{
 			DownloadDirectory: config.DataDir,
-			LimiterBurst:      1024 * 1024,
 		},
 		clientConfig: config,
 	}

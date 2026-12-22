@@ -17,7 +17,6 @@ func validateConfig(config Config) error {
 	requirePositive("max_connections", int64(config.MaxConnections))
 	requirePositive("max_concurrent_downloads", int64(config.MaxConcurrentDownloads))
 	requirePositive("limiter_burst", int64(config.LimiterBurst))
-	requirePositive("torrent_limiter_burst", int64(config.TorrentLimiterBurst))
 	requirePositive("min_chunk_size", config.MinChunkSize)
 	requirePositive("monitor_interval", int64(config.MonitorInterval))
 	requirePositive("metadata_max_attempts", int64(config.MetadataMaxAttempts))

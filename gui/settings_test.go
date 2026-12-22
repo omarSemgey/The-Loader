@@ -93,7 +93,6 @@ func TestSettingsGroups(t *testing.T) {
 		MaxConcurrentDownloads: 3,
 		ResponseHeaderTimeout:  20 * time.Second,
 		LimiterBurst:           512 * 1024,
-		TorrentLimiterBurst: 512 * 1024,
 
 		InitialChunkSize:       4 * 1024 * 1024,
 		MinChunkSize:           1024 * 1024,
@@ -140,7 +139,6 @@ func TestSettingsGroups(t *testing.T) {
 		"chunk_retry_max_delay":     "30",
 		"monitor_interval":          "1",
 		"speed_smoothing_alpha":     "0.3",
-		"torrent_limiter_burst":     "256",
 	}
 
 	found := make(map[string]bool)

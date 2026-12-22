@@ -110,14 +110,6 @@ func settingsGroups(c configmanager.Config) []settingsGroup {
 					unit:  unitKiB,
 					scale: kibibytesToBytes,
 				},
-				{
-					key:   "torrent_limiter_burst",
-					title: "Torrent limiter burst",
-					desc:  "Token bucket burst capacity for torrent downloads, in KiB.",
-					value: strconv.FormatFloat(float64(c.TorrentLimiterBurst)/kibibytesToBytes, 'f', -1, 64),
-					unit:  unitKiB,
-					scale: kibibytesToBytes,
-				},
 			},
 		},
 		{

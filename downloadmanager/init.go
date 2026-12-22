@@ -21,8 +21,8 @@ type DownloadInfo struct {
 	FileSize        int64
 	URL             string // HTTP only
 	Chunked         bool   // HTTP only
-	Peers   int // torrent only
-	Seeders int // torrent only
+	Peers           int    // torrent only
+	Seeders         int    // torrent only
 	Progress        float64
 	Speed           int64
 	DownloadedBytes int64
@@ -95,7 +95,6 @@ func initConfigs(configManager *configmanager.ConfigManager) (downloader.Downloa
 
 	torrentConfig := torrentengine.TorrentConfig{
 		DownloadDirectory: configs.DownloadDirectory,
-		LimiterBurst:      configs.TorrentLimiterBurst,
 	}
 
 	return downloadConfig, monitorConfig, torrentConfig, nil
@@ -106,8 +105,7 @@ func (m *Manager) initSpeedLimits() {
 
 	for _, profile := range profiles {
 		if profile.Selected {
-			m.downloader.SetMaxDownloadSpeed(profile.MaxDownloadSpeed)
-			m.torrentEngine.SetMaxDownloadSpeed(profile.MaxDownloadSpeed)
+			m.speedLimiter.SetSpeed(profile.MaxDownloadSpeed)
 			break
 		}
 	}

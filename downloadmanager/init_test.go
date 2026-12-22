@@ -69,9 +69,6 @@ func TestInitConfigs(t *testing.T) {
 		t.Errorf("expected torrent download directory %q, got %q", config.DownloadDirectory, torrentConfig.DownloadDirectory)
 	}
 
-	if torrentConfig.LimiterBurst != config.TorrentLimiterBurst {
-		t.Errorf("expected torrent limiter burst %d, got %d", config.TorrentLimiterBurst, torrentConfig.LimiterBurst)
-	}
 }
 
 func TestInitDB(t *testing.T) {

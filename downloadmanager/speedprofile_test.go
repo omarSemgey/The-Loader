@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
 	"github.com/omarSemgey/The-Loader/torrentengine"
 )
@@ -14,20 +15,13 @@ func newTestSpeedProfileManager(t *testing.T) *Manager {
 
 	cm, db := newTestConfigManagerWithDB(t)
 
-	d := downloader.NewDownloader(nil, nil, downloader.DownloaderConfig{})
+	d := downloader.NewDownloader(nil, nil, downloader.DownloaderConfig{}, limiter.New(512*1024))
 
 	torrentMonitor := monitor.NewMonitor(monitor.MonitorConfig{
 		Interval: time.Second,
 	})
 
-	torrentEngine, err := torrentengine.NewTorrentEngine(
-		torrentengine.TorrentConfig{
-			DownloadDirectory: t.TempDir(),
-			LimiterBurst:      512 * 1024,
-		},
-		db,
-		torrentMonitor,
-	)
+	torrentEngine, err := torrentengine.NewTorrentEngine(torrentengine.TorrentConfig{DownloadDirectory: t.TempDir()}, db, torrentMonitor, limiter.New(512*1024))
 	if err != nil {
 		t.Fatalf("failed to create torrent engine: %v", err)
 	}
@@ -40,6 +34,7 @@ func newTestSpeedProfileManager(t *testing.T) *Manager {
 		downloader:     d,
 		torrentEngine:  torrentEngine,
 		torrentMonitor: torrentMonitor,
+		speedLimiter: limiter.New(512*1024),
 	}
 }
 
