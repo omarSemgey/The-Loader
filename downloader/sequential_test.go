@@ -11,8 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"golang.org/x/time/rate"
-
+	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
 )
 
@@ -37,7 +36,7 @@ func TestSequentialRetryRewindsFile(t *testing.T) {
 	d := &Downloader{
 		client:       server.Client(),
 		monitor:      &monitor.Monitor{},
-		speedLimiter: rate.NewLimiter(rate.Inf, 64*1024),
+		speedLimiter: limiter.New(64 * 1024),
 		config: DownloaderConfig{
 			ChunkRetry: RetryPolicy{MaxAttempts: 3, BaseDelay: time.Millisecond, MaxDelay: time.Millisecond},
 		},

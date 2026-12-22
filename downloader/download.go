@@ -255,7 +255,7 @@ func (d *Downloader) sequentialDownload(info RequestInfo, downloadID int64, file
 		return &StatusError{Code: response.StatusCode}
 	}
 
-	limiterReader := newRateLimitedReader(ctx, response.Body, d.speedLimiter)
+	limiterReader := d.speedLimiter.Reader(ctx, response.Body)
 	errorReader := bodyReader{limiterReader}
 	monitorReader := monitor.NewReader(errorReader, d.monitor, downloadID)
 
@@ -436,7 +436,7 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 		checkpointSize: d.config.ProgressCheckpointSize,
 	}
 
-	limiterReader := newRateLimitedReader(ctx, response.Body, d.speedLimiter)
+	limiterReader := d.speedLimiter.Reader(ctx, response.Body)
 	errorReader := bodyReader{limiterReader}
 	monitorReader := monitor.NewReader(errorReader, d.monitor, download.ID)
 

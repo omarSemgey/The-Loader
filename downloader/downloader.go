@@ -6,9 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/time/rate"
-
 	"github.com/omarSemgey/The-Loader/database"
+	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
 )
 
@@ -40,7 +39,7 @@ type Downloader struct {
 	activeDownloadsMu  sync.Mutex
 	monitor            *monitor.Monitor
 	scheduler          *scheduler
-	speedLimiter       *rate.Limiter
+	speedLimiter       *limiter.Limiter
 	config             DownloaderConfig
 	Credentials        *CredentialStore
 	onDownloadFinished DownloadFinishedCallback
@@ -61,7 +60,7 @@ func newHTTPClient(timeout time.Duration, maxConcurrentDownloads int, maxConnect
 	return &http.Client{Transport: transport}
 }
 
-func NewDownloader(db *database.Store, downloadMonitor *monitor.Monitor, downloaderConfig DownloaderConfig) *Downloader {
+func NewDownloader(db *database.Store, downloadMonitor *monitor.Monitor, downloaderConfig DownloaderConfig, speedLimiter *limiter.Limiter) *Downloader {
 	return &Downloader{
 		db:              db,
 		client:          newHTTPClient(downloaderConfig.ResponseHeaderTimeout, downloaderConfig.MaxConcurrentDownloads, downloaderConfig.MaxConnections),
@@ -69,7 +68,7 @@ func NewDownloader(db *database.Store, downloadMonitor *monitor.Monitor, downloa
 		monitor:         downloadMonitor,
 		scheduler:       newScheduler(downloaderConfig.MaxConcurrentDownloads),
 		config:          downloaderConfig,
-		speedLimiter:    rate.NewLimiter(rate.Inf, downloaderConfig.LimiterBurst),
+		speedLimiter:    speedLimiter,
 		Credentials:     &CredentialStore{},
 	}
 }
