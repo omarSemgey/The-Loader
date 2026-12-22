@@ -104,7 +104,7 @@ func settingsGroups(c configmanager.Config) []settingsGroup {
 				},
 				{
 					key:   "limiter_burst",
-					title: "HTTP limiter burst",
+					title: "Limiter burst",
 					desc:  "Token bucket burst capacity for HTTP downloads, in KiB.",
 					value: strconv.FormatFloat(float64(c.LimiterBurst)/kibibytesToBytes, 'f', -1, 64),
 					unit:  unitKiB,

@@ -132,4 +132,4 @@ A Matugen template is provided in `extras/matugen-template`. Configure Matugen t
 
 ## License
 
-download it, use it, copy it, fork it. idc
+The Loader is licensed under the MIT License. See [LICENSE](LICENSE) for details.

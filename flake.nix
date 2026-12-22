@@ -96,6 +96,7 @@
         meta = {
           description = "A desktop download manager";
           homepage = "https://github.com/omarSemgey/The-Loader";
+          license = unstable.lib.licenses.mit;
           platforms = [ "x86_64-linux" ];
           mainProgram = "the-loader";
         };
