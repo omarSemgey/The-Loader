@@ -212,6 +212,10 @@ func (r *downloadRow) update(info DownloadInfo) {
 		}
 	}
 
+	if info.Ref.Kind == downloadmanager.KindTorrent && (string(info.State) == "downloading" || string(info.State) == "queued") {
+		meta += fmt.Sprintf("  ·  %d seeders  ·  %d peers", info.Seeders, info.Peers)
+	}
+
 	r.meta.SetText(meta)
 
 	state := string(info.State)

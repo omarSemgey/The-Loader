@@ -32,7 +32,7 @@ func (e *TorrentEngine) AddTorrentFile(file io.Reader) (int64, error) {
 		return 0, err
 	}
 
-	addedTorrent, err := e.client.AddTorrent(torrentMeta)
+	addedTorrent, err := e.addToClient(func(client *torrent.Client) (*torrent.Torrent, error) { return client.AddTorrent(torrentMeta) })
 	if err != nil {
 		return 0, errors.Join(err, e.db.SetTorrentFailed(id))
 	}
@@ -61,7 +61,7 @@ func (e *TorrentEngine) AddMagnet(magnetURI string) (int64, error) {
 		return 0, err
 	}
 
-	addedTorrent, err := e.client.AddMagnet(magnetURI)
+	addedTorrent, err := e.addToClient(func(client *torrent.Client) (*torrent.Torrent, error) { return client.AddMagnet(magnetURI) })
 
 	if err != nil {
 		return 0, errors.Join(err, e.db.SetTorrentFailed(id))

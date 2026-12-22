@@ -107,6 +107,7 @@ func (m *Manager) GetDownloads() ([]DownloadInfo, error) {
 		speed, _ := m.torrentMonitor.GetDownloadSpeed(torrent.ID)
 		downloadedBytes, _ := m.torrentMonitor.GetDownloadedBytes(torrent.ID)
 		eta, etaAvailable := m.torrentMonitor.GetDownloadETA(torrent.ID)
+		peers, seeders := m.torrentEngine.PeerCounts(torrent.ID)
 
 		name := torrent.Name
 		if name == "" {
@@ -128,6 +129,8 @@ func (m *Manager) GetDownloads() ([]DownloadInfo, error) {
 			DownloadedBytes: downloadedBytes,
 			ETA:             eta,
 			ETAAvailable:    etaAvailable,
+			Peers:   peers,
+			Seeders: seeders,
 		})
 	}
 

@@ -66,6 +66,7 @@ func newTestEngine(t *testing.T) *TorrentEngine {
 			DownloadDirectory: config.DataDir,
 			LimiterBurst:      1024 * 1024,
 		},
+		clientConfig: config,
 	}
 
 	t.Cleanup(engine.CloseTorrentEngine)

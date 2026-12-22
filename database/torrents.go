@@ -16,14 +16,15 @@ type Torrent struct {
 	Metainfo  []byte
 	State     DownloadState
 	TotalSize int64
+	DownloadedBytes int64
 }
 
-const torrentColumns = `id, info_hash, name, magnet_uri, metainfo, state, total_size`
+const torrentColumns = `id, info_hash, name, magnet_uri, metainfo, state, total_size, downloaded_bytes`
 
 func scanTorrent(scanner rowScanner) (Torrent, error) {
 	var torrent Torrent
 
-	err := scanner.Scan(&torrent.ID, &torrent.InfoHash, &torrent.Name, &torrent.MagnetURI, &torrent.Metainfo, &torrent.State, &torrent.TotalSize)
+	err := scanner.Scan(&torrent.ID, &torrent.InfoHash, &torrent.Name, &torrent.MagnetURI, &torrent.Metainfo, &torrent.State, &torrent.TotalSize, &torrent.DownloadedBytes)
 
 	return torrent, err
 }
@@ -79,7 +80,7 @@ func (s *Store) GetTorrent(id int64) (Torrent, error) {
 
 func (s *Store) GetTorrents() ([]Torrent, error) {
 	rows, err := s.db.Query(`
-		SELECT id, info_hash, name, magnet_uri, metainfo, state, total_size
+		SELECT id, info_hash, name, magnet_uri, metainfo, state, total_size, downloaded_bytes
 		FROM torrents
 		ORDER BY id
 	`)
@@ -111,7 +112,7 @@ func (s *Store) GetTorrents() ([]Torrent, error) {
 
 func (s *Store) GetTorrentSummaries() ([]Torrent, error) {
 	rows, err := s.db.Query(`
-		SELECT id, info_hash, name, magnet_uri, NULL, state, total_size
+		SELECT id, info_hash, name, magnet_uri, NULL, state, total_size, downloaded_bytes
 		FROM torrents
 		ORDER BY id
 	`)
@@ -239,4 +240,9 @@ func (s *Store) setTorrentState(id int64, state DownloadState) error {
 	}
 
 	return requireRowsAffected(result, fmt.Sprintf("torrent %d", id))
+}
+
+func (s *Store) SetTorrentDownloadedBytes(id, downloadedBytes int64) error {
+    _, err := s.db.Exec("UPDATE torrents SET downloaded_bytes = ? WHERE id = ?", downloadedBytes, id)
+    return err
 }

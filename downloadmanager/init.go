@@ -21,6 +21,8 @@ type DownloadInfo struct {
 	FileSize        int64
 	URL             string // HTTP only
 	Chunked         bool   // HTTP only
+	Peers   int // torrent only
+	Seeders int // torrent only
 	Progress        float64
 	Speed           int64
 	DownloadedBytes int64
@@ -186,6 +188,8 @@ func (m *Manager) InitProgress() error {
 			m.torrentMonitor.RegisterDownload(torrent.ID, torrent.TotalSize, torrent.TotalSize)
 		case database.Failed:
 			m.torrentMonitor.RegisterDownload(torrent.ID, 0, torrent.TotalSize)
+		case database.Paused:
+			m.torrentMonitor.RegisterDownload(torrent.ID, torrent.DownloadedBytes, torrent.TotalSize)
 		}
 	}
 

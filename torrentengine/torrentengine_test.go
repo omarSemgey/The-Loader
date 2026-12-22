@@ -339,8 +339,8 @@ func TestNewTorrentEngine(t *testing.T) {
 
 	t.Cleanup(engine.CloseTorrentEngine)
 
-	if engine.client == nil {
-		t.Fatal("expected torrent client to be initialized")
+	if engine.client != nil {
+		t.Fatal("expected no torrent client until one is needed")
 	}
 
 	if engine.TorrentConfig != config {

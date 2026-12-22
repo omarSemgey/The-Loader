@@ -40,7 +40,7 @@ func (e *TorrentEngine) applySelection(id int64, torrent *torrent.Torrent) error
 		}
 	}
 
-	completed, total := selectedProgress(torrent)
+	completed, total := e.progress(id, torrent)
 	e.monitor.RegisterDownload(id, completed, total)
 
 	return e.db.SetTorrentTotalSize(id, total)
@@ -70,7 +70,7 @@ func (e *TorrentEngine) SetSelectedFiles(id int64, selectedIndexes []int) error 
 		return ErrNoFilesSelected
 	}
 
-	foundTorrent, err := e.FindTorrent(id)
+	foundTorrent, err := e.loadTorrent(id)
 	if err != nil {
 		return err
 	}
@@ -97,4 +97,18 @@ func (e *TorrentEngine) SetSelectedFiles(id int64, selectedIndexes []int) error 
 		return err
 	}
 	return e.startTorrent(id, foundTorrent)
+}
+
+func (e *TorrentEngine) progress(id int64, t *torrent.Torrent) (completed, total int64) {
+    completed, total = selectedProgress(t)
+    for _, run := range t.PieceStateRuns() {
+        if !run.Hashing && !run.QueuedForHash {
+            continue
+        }
+        if saved, err := e.db.GetTorrent(id); err == nil {
+            completed = max(completed, min(saved.DownloadedBytes, total))
+        }
+        break
+    }
+    return completed, total
 }

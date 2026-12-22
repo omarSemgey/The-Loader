@@ -17,7 +17,12 @@ func (e *TorrentEngine) LoadTorrents() {
 	}
 
 	for _, savedTorrent := range torrents {
+		if savedTorrent.State == database.Paused {
+			continue
+		}
+		
 		addedTorrent, err := e.addSavedTorrent(savedTorrent)
+		
 		if err != nil {
 			slog.Error("Could not add torrent to client", "torrent_id", savedTorrent.ID, "error", err)
 			continue
@@ -44,12 +49,12 @@ func (e *TorrentEngine) addSavedTorrent(savedTorrent database.Torrent) (*torrent
 	if len(savedTorrent.Metainfo) > 0 {
 		loaded, err := metainfo.Load(bytes.NewReader(savedTorrent.Metainfo))
 		if err == nil {
-			return e.client.AddTorrent(loaded)
+			return e.addToClient(func(client *torrent.Client) (*torrent.Torrent, error) { return client.AddTorrent(loaded) })
 		}
 	}
 
 	if savedTorrent.MagnetURI != "" {
-		return e.client.AddMagnet(savedTorrent.MagnetURI)
+		return e.addToClient(func(client *torrent.Client) (*torrent.Torrent, error) { return client.AddMagnet(savedTorrent.MagnetURI) })
 	}
 
 	return nil, ErrNoTorrentSource

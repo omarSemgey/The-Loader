@@ -11,14 +11,15 @@ func (e *TorrentEngine) Pause(id int64) error {
 	}
 
 	if err == nil {
-		foundTorrent.DisallowDataDownload()
+		foundTorrent.Drop()
+		e.closeClientIfIdle()
 	}
 
 	return e.db.SetTorrentPaused(id)
 }
 
 func (e *TorrentEngine) Resume(id int64) error {
-	foundTorrent, err := e.FindTorrent(id)
+	foundTorrent, err := e.loadTorrent(id)
 
 	if err != nil {
 		return err
@@ -35,6 +36,7 @@ func (e *TorrentEngine) Remove(id int64) error {
 
 	if err == nil {
 		foundTorrent.Drop()
+		e.closeClientIfIdle()
 	}
 
 	e.hashesMu.Lock()
@@ -44,20 +46,6 @@ func (e *TorrentEngine) Remove(id int64) error {
 	return nil
 }
 
-func (e *TorrentEngine) Retry(id int64) error{
-	torrent, err := e.db.GetTorrent(id)
-	if err != nil {
-		return err
-	}
-	
-	_, err = e.addSavedTorrent(torrent)
-	if err != nil {
-		return err
-	}
-	
-	err = e.Resume(id)
-	if err != nil {
-		return err
-	}
-	return nil
+func (e *TorrentEngine) Retry(id int64) error {
+    return e.Resume(id)
 }

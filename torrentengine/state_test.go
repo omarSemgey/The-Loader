@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/anacrolix/torrent/metainfo"
 	"github.com/omarSemgey/The-Loader/database"
 )
 
@@ -91,8 +90,8 @@ func TestResumeTorrentNotLoaded(t *testing.T) {
 
 	err := engine.Resume(id)
 
-	if !errors.Is(err, ErrTorrentNotFound) {
-		t.Fatalf("expected ErrTorrentNotFound, got %v", err)
+	if !errors.Is(err, ErrNoTorrentSource) {
+		t.Fatalf("expected ErrNoTorrentSource, got %v", err)
 	}
 
 	record, err := engine.db.GetTorrent(id)
@@ -130,8 +129,7 @@ func TestRemoveLoadedTorrent(t *testing.T) {
 		t.Fatal("torrent was not closed")
 	}
 
-	_, exists := engine.client.Torrent(metainfo.NewHashFromHex(hash))
-	if exists {
+	if engine.client != nil {
 		t.Fatal("torrent still exists in client after removal")
 	}
 
@@ -192,7 +190,7 @@ func TestLoadTorrents(t *testing.T) {
 		State:     database.Queued,
 	})
 
-	pausedID := createTorrentRecord(t, engine, database.Torrent{
+	createTorrentRecord(t, engine, database.Torrent{
 		InfoHash:  pausedHash,
 		Name:      "paused",
 		MagnetURI: testMagnet(pausedHash, "paused"),
@@ -219,12 +217,8 @@ func TestLoadTorrents(t *testing.T) {
 		t.Errorf("queued torrent was not restored: %v", err)
 	}
 
-	if _, err := engine.FindTorrent(pausedID); err != nil {
-		t.Errorf("paused torrent was not restored: %v", err)
-	}
-
-	if got := len(engine.client.Torrents()); got != 2 {
-		t.Errorf("expected 2 restored torrents, got %d", got)
+	if got := len(engine.client.Torrents()); got != 1 {
+		t.Errorf("expected 1 restored torrent, got %d", got)
 	}
 }
 
