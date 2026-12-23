@@ -12,6 +12,7 @@ The-Loader
 *.db-wal
 
 *.log
+coverage.out
 
 .idea/
 .vscode/

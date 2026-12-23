@@ -47,53 +47,56 @@ type handlers struct {
 	deleteSpeedProfile func(int64) error
 	getTorrentFiles    func(int64) (string, []downloadmanager.TorrentFile, error)
 	setTorrentFiles    func(int64, []int, bool) error
-	getTorrentMagnet func(int64) (string, error)
+	getTorrentMagnet   func(int64) (string, error)
 }
 
-func Run(
-	startMinimized bool,
-	ctx context.Context,
-	onAdd func(string) (int64, error),
-	onToggle func(downloadmanager.DownloadRef) error,
-	onDelete func(downloadmanager.DownloadRef) error,
-	onDeleteFile func(downloadmanager.DownloadRef) error,
-	onRetry func(downloadmanager.DownloadRef) error,
-	onUpdateURL func(int64, string) error,
-	onOpenFile func(downloadmanager.DownloadRef) error,
-	onOpenDirectory func(downloadmanager.DownloadRef) error,
-	onGetDownloads func() ([]DownloadInfo, error),
-	onDownloadEvents <-chan downloadmanager.DownloadEvent,
-	onFileConflicts <-chan downloadmanager.FileConflictRequest,
-	onSelectSpeedProfile func(int64) error,
-	onGetConfig func() configmanager.Config,
-	onUpdateConfigValue func(string, string) error,
-	onCreateSpeedProfile func(string, int64) error,
-	onDeleteSpeedProfile func(int64) error,
-	showRequests <-chan struct{},
-	onAddTorrentFile func(io.Reader) (int64, error),
-	onGetTorrentFiles func(int64) (string, []downloadmanager.TorrentFile, error),
-	onSetTorrentFiles func(int64, []int, bool) error,
-	onGetTorrentMagnet func(int64) (string, error),
-) {
+type Dependencies struct {
+	AddDownload       func(string) (int64, error)
+	AddTorrentFile    func(io.Reader) (int64, error)
+	ToggleItem        func(downloadmanager.DownloadRef) error
+	RemoveItem        func(downloadmanager.DownloadRef) error
+	DeleteItemFiles   func(downloadmanager.DownloadRef) error
+	RetryItem         func(downloadmanager.DownloadRef) error
+	UpdateDownloadURL func(int64, string) error
+	OpenItem          func(downloadmanager.DownloadRef) error
+	OpenItemDirectory func(downloadmanager.DownloadRef) error
+	GetDownloads      func() ([]DownloadInfo, error)
+
+	DownloadEvents <-chan downloadmanager.DownloadEvent
+	FileConflicts  <-chan downloadmanager.FileConflictRequest
+	ShowRequests   <-chan struct{}
+
+	SelectSpeedProfile func(int64) error
+	GetConfig          func() configmanager.Config
+	UpdateConfigValue  func(string, string) error
+	CreateSpeedProfile func(string, int64) error
+	DeleteSpeedProfile func(int64) error
+
+	GetTorrentFiles  func(int64) (string, []downloadmanager.TorrentFile, error)
+	SetTorrentFiles  func(int64, []int, bool) error
+	GetTorrentMagnet func(int64) (string, error)
+}
+
+func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
 	h := &handlers{
-		add:                onAdd,
-		addTorrentFile:     onAddTorrentFile,
-		toggle:             onToggle,
-		remove:             onDelete,
-		deleteFile:         onDeleteFile,
-		retry:              onRetry,
-		updateURL:          onUpdateURL,
-		openFile:           onOpenFile,
-		openDirectory:      onOpenDirectory,
-		getDownloads:       onGetDownloads,
-		selectSpeedProfile: onSelectSpeedProfile,
-		getConfig:          onGetConfig,
-		updateConfigValue:  onUpdateConfigValue,
-		createSpeedProfile: onCreateSpeedProfile,
-		deleteSpeedProfile: onDeleteSpeedProfile,
-		getTorrentFiles:    onGetTorrentFiles,
-		setTorrentFiles:    onSetTorrentFiles,
-		getTorrentMagnet: onGetTorrentMagnet,
+		add:                dependencies.AddDownload,
+		addTorrentFile:     dependencies.AddTorrentFile,
+		toggle:             dependencies.ToggleItem,
+		remove:             dependencies.RemoveItem,
+		deleteFile:         dependencies.DeleteItemFiles,
+		retry:              dependencies.RetryItem,
+		updateURL:          dependencies.UpdateDownloadURL,
+		openFile:           dependencies.OpenItem,
+		openDirectory:      dependencies.OpenItemDirectory,
+		getDownloads:       dependencies.GetDownloads,
+		selectSpeedProfile: dependencies.SelectSpeedProfile,
+		getConfig:          dependencies.GetConfig,
+		updateConfigValue:  dependencies.UpdateConfigValue,
+		createSpeedProfile: dependencies.CreateSpeedProfile,
+		deleteSpeedProfile: dependencies.DeleteSpeedProfile,
+		getTorrentFiles:    dependencies.GetTorrentFiles,
+		setTorrentFiles:    dependencies.SetTorrentFiles,
+		getTorrentMagnet:   dependencies.GetTorrentMagnet,
 	}
 
 	trayIcon, _, err := image.Decode(bytes.NewReader(trayIconPNG))
@@ -112,11 +115,11 @@ func Run(
 			return
 		}
 
-		win = newMainWindow(ctx, app, h, trayIcon, onDownloadEvents, onFileConflicts, startMinimized)
+		win = newMainWindow(ctx, app, h, trayIcon, dependencies.DownloadEvents, dependencies.FileConflicts, startMinimized)
 	})
 
 	go func() {
-		for range showRequests {
+		for range dependencies.ShowRequests {
 			onUI(func() {
 				if win == nil {
 					return

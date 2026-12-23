@@ -93,31 +93,32 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	gui.Run(
-		*startMinimized,
-		ctx,
-		downloadManager.AddDownload,
-		downloadManager.ToggleItem,
-		downloadManager.RemoveItem,
-		downloadManager.DeleteItemFiles,
-		downloadManager.RetryItem,
-		downloadManager.UpdateDownloadURL,
-		downloadManager.OpenItem,
-		downloadManager.OpenItemDirectory,
-		downloadManager.GetDownloads,
-		downloadManager.Events(),
-		downloadManager.FileConflicts(),
-		downloadManager.SelectSpeedProfile,
-		downloadManager.GetConfig,
-		downloadManager.UpdateConfigValue,
-		downloadManager.CreateSpeedProfile,
-		downloadManager.DeleteSpeedProfile,
-		showRequests,
-		downloadManager.AddTorrentWithFile,
-		downloadManager.GetTorrentFiles,
-		downloadManager.SetTorrentFiles,
-		downloadManager.GetTorrentMagnet,
-	)
+	gui.Run(*startMinimized, ctx, gui.Dependencies{
+		AddDownload:       downloadManager.AddDownload,
+		ToggleItem:        downloadManager.ToggleItem,
+		RemoveItem:        downloadManager.RemoveItem,
+		DeleteItemFiles:   downloadManager.DeleteItemFiles,
+		RetryItem:         downloadManager.RetryItem,
+		UpdateDownloadURL: downloadManager.UpdateDownloadURL,
+		OpenItem:          downloadManager.OpenItem,
+		OpenItemDirectory: downloadManager.OpenItemDirectory,
+		GetDownloads:      downloadManager.GetDownloads,
+
+		DownloadEvents: downloadManager.Events(),
+		FileConflicts:  downloadManager.FileConflicts(),
+		ShowRequests:   showRequests,
+
+		SelectSpeedProfile: downloadManager.SelectSpeedProfile,
+		GetConfig:           downloadManager.GetConfig,
+		UpdateConfigValue:   downloadManager.UpdateConfigValue,
+		CreateSpeedProfile:  downloadManager.CreateSpeedProfile,
+		DeleteSpeedProfile:  downloadManager.DeleteSpeedProfile,
+
+		AddTorrentFile:   downloadManager.AddTorrentWithFile,
+		GetTorrentFiles:  downloadManager.GetTorrentFiles,
+		SetTorrentFiles:  downloadManager.SetTorrentFiles,
+		GetTorrentMagnet: downloadManager.GetTorrentMagnet,
+	})
 
 	stopBridge()
 
