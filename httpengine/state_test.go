@@ -9,7 +9,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func newTestDownloader(t *testing.T) *Engine {
+func newTestHttpEngine(t *testing.T) *Engine {
 	t.Helper()
 
 	sqlDB, err := database.InitDB(filepath.Join(t.TempDir(), "test.db"))
@@ -78,7 +78,7 @@ func TestFileExists(t *testing.T) {
 }
 
 func TestValidateDownload(t *testing.T) {
-	d := newTestDownloader(t)
+	d := newTestHttpEngine(t)
 
 	filePath := filepath.Join(t.TempDir(), "file.zip")
 
@@ -114,7 +114,7 @@ func TestValidateDownload(t *testing.T) {
 }
 
 func TestPauseDownload(t *testing.T) {
-	d := newTestDownloader(t)
+	d := newTestHttpEngine(t)
 	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
 
 	ctx := startFakeWorker(t, d, id)
@@ -129,7 +129,7 @@ func TestPauseDownload(t *testing.T) {
 }
 
 func TestPauseDownloadNotActive(t *testing.T) {
-	d := newTestDownloader(t)
+	d := newTestHttpEngine(t)
 
 	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
 
@@ -139,7 +139,7 @@ func TestPauseDownloadNotActive(t *testing.T) {
 }
 
 func TestToggleDownloadActive(t *testing.T) {
-	d := newTestDownloader(t)
+	d := newTestHttpEngine(t)
 
 	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
 
@@ -177,7 +177,7 @@ func startFakeWorker(t *testing.T, d *Engine, id int64) context.Context {
 }
 
 func TestNeverStarted(t *testing.T) {
-	d := newTestDownloader(t)
+	d := newTestHttpEngine(t)
 
 	existing := filepath.Join(t.TempDir(), "existing.zip")
 	if err := os.WriteFile(existing, []byte("x"), 0600); err != nil {
@@ -216,7 +216,7 @@ func TestNeverStarted(t *testing.T) {
 }
 
 func TestScheduleDownloadIgnoresDuplicate(t *testing.T) {
-	d := newTestDownloader(t)
+	d := newTestHttpEngine(t)
 	id := createTestDownload(t, d, filepath.Join(t.TempDir(), "file.zip"))
 	startFakeWorker(t, d, id)
 	original := d.activeDownloads[id].done

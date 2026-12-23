@@ -12,6 +12,7 @@ import (
 	"deedles.dev/tray"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
+	"github.com/omarSemgey/The-Loader/httpengine"
 )
 
 const (
@@ -338,7 +339,7 @@ func (w *mainWindow) addDownload() {
 		w.setInputEnabled(true)
 
 		if err != nil {
-			if errors.Is(err, engine.ErrCancelledByUser) {
+			if errors.Is(err, httpengine.ErrCancelledByUser) {
 				w.status.clear()
 				return
 			}
@@ -422,14 +423,6 @@ func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 			row.dispose()
 			w.list.Remove(row.row)
 			delete(w.rows, ref)
-		}
-	}
-
-	for id, row := range w.rows {
-		if !seen[id] {
-			row.dispose()
-			w.list.Remove(row.row)
-			delete(w.rows, id)
 		}
 	}
 }
