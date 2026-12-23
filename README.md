@@ -50,7 +50,25 @@ Built with Go and GTK4.
 
 ### Nix
 
-The repository includes a `flake.nix` that can be used to build The Loader or add it directly to your NixOS configuration.
+The repository includes a Nix flake, allowing you to install The Loader directly, build it locally, or add it to your NixOS configuration.
+
+**Install directly using Nix:**
+
+```sh
+nix profile install github:omarsemgey/The-Loader
+```
+
+Launch The Loader:
+
+```sh
+the-loader
+```
+
+Update to the latest version:
+
+```sh
+nix profile upgrade the-loader
+```
 
 **Build and run locally:**
 
@@ -66,7 +84,7 @@ nix build
 Add The Loader as a flake input in your system's `flake.nix`:
 
 ```nix
-inputs.the-loader.url = "github:omarSemgey/The-Loader";
+inputs.the-loader.url = "github:omarsemgey/The-Loader";
 ```
 
 Then add it to your system packages:
@@ -83,7 +101,7 @@ Rebuild your system to install it:
 sudo nixos-rebuild switch --flake /etc/nixos
 ```
 
-The package also installs the desktop entry, browser extension, and Firefox native messaging host.
+The package includes the desktop entry, application icon, browser extension, and Firefox native messaging host.
 
 ### Arch Linux
 
