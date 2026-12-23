@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"crypto/sha256"
@@ -11,7 +11,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func (d *Downloader) verifyDownloadChecksum(download database.Download) error {
+func (d *Engine) verifyDownloadChecksum(download database.Download) error {
 	if download.Checksum == "" {
 		return nil
 	}

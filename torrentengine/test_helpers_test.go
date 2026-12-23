@@ -42,7 +42,7 @@ func newTestDB(t *testing.T) *database.Store {
 	return db
 }
 
-func newTestEngine(t *testing.T) *TorrentEngine {
+func newTestEngine(t *testing.T) *Engine {
 	t.Helper()
 
 	db := newTestDB(t)
@@ -55,18 +55,18 @@ func newTestEngine(t *testing.T) *TorrentEngine {
 		t.Fatalf("failed to create torrent client: %v", err)
 	}
 
-	engine := &TorrentEngine{
+	engine := &Engine{
 		client:  client,
 		db:      db,
 		monitor: &monitor.Monitor{},
 		hashes:  make(map[int64]metainfo.Hash),
-		TorrentConfig: TorrentConfig{
+		Config: Config{
 			DownloadDirectory: config.DataDir,
 		},
 		clientConfig: config,
 	}
 
-	t.Cleanup(engine.CloseTorrentEngine)
+	t.Cleanup(engine.CloseEngine)
 
 	return engine
 }
@@ -133,7 +133,7 @@ func newTorrentFixture(t *testing.T) torrentFixture {
 	}
 }
 
-func addFixtureTorrent(t *testing.T, engine *TorrentEngine, fixture torrentFixture) (int64, *torrent.Torrent) {
+func addFixtureTorrent(t *testing.T, engine *Engine, fixture torrentFixture) (int64, *torrent.Torrent) {
 	t.Helper()
 
 	id, err := engine.db.CreateTorrent(database.Torrent{
@@ -159,7 +159,7 @@ func addFixtureTorrent(t *testing.T, engine *TorrentEngine, fixture torrentFixtu
 	return id, addedTorrent
 }
 
-func createTorrentRecord(t *testing.T, engine *TorrentEngine, record database.Torrent) int64 {
+func createTorrentRecord(t *testing.T, engine *Engine, record database.Torrent) int64 {
 	t.Helper()
 
 	id, err := engine.db.CreateTorrent(record)
@@ -178,7 +178,7 @@ func testMagnet(infoHash, name string) string {
 	return "magnet:?xt=urn:btih:" + infoHash + "&dn=" + name
 }
 
-func waitForTorrentInitialization(t *testing.T, engine *TorrentEngine, id int64, expectedSize int64) {
+func waitForTorrentInitialization(t *testing.T, engine *Engine, id int64, expectedSize int64) {
 	t.Helper()
 
 	deadline := time.Now().Add(5 * time.Second)

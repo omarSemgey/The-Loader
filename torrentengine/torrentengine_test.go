@@ -193,7 +193,7 @@ func TestGetInfoHashCaching(t *testing.T) {
 }
 
 func TestSetTorrentFinishedCallback(t *testing.T) {
-	engine := &TorrentEngine{}
+	engine := &Engine{}
 
 	called := false
 
@@ -298,29 +298,29 @@ func TestAddSavedTorrentInvalidMetainfo(t *testing.T) {
 	}
 }
 
-func TestNewTorrentEngine(t *testing.T) {
+func TestNew(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 
 	db := newTestDB(t)
 
-	config := TorrentConfig{
+	config := Config{
 		DownloadDirectory: t.TempDir(),
 	}
 
-	engine, err := NewTorrentEngine(config, db, &monitor.Monitor{}, limiter.New(4096))
+	engine, err := New(config, db, &monitor.Monitor{}, limiter.New(4096))
 	if err != nil {
-		t.Fatalf("NewTorrentEngine failed: %v", err)
+		t.Fatalf("New failed: %v", err)
 	}
 
-	t.Cleanup(engine.CloseTorrentEngine)
+	t.Cleanup(engine.CloseEngine)
 
 	if engine.client != nil {
 		t.Fatal("expected no torrent client until one is needed")
 	}
 
-	if engine.TorrentConfig != config {
+	if engine.Config != config {
 		t.Errorf("expected config %+v, got %+v",
-			config, engine.TorrentConfig)
+			config, engine.Config)
 	}
 
 }

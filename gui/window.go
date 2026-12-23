@@ -11,7 +11,6 @@ import (
 
 	"deedles.dev/tray"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
-	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 )
 
@@ -339,7 +338,7 @@ func (w *mainWindow) addDownload() {
 		w.setInputEnabled(true)
 
 		if err != nil {
-			if errors.Is(err, downloader.ErrCancelledByUser) {
+			if errors.Is(err, engine.ErrCancelledByUser) {
 				w.status.clear()
 				return
 			}

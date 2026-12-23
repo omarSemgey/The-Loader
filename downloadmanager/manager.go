@@ -7,7 +7,7 @@ import (
 
 	"github.com/omarSemgey/The-Loader/configmanager"
 	"github.com/omarSemgey/The-Loader/database"
-	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/httpengine"
 	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
 	"github.com/omarSemgey/The-Loader/torrentengine"
@@ -16,8 +16,8 @@ import (
 type Manager struct {
 	db             *database.Store
 	configManager  *configmanager.ConfigManager
-	downloader     *downloader.Downloader
-	torrentEngine  *torrentengine.TorrentEngine
+	httpengine     *httpengine.Engine
+	torrentEngine  *torrentengine.Engine
 	monitor        *monitor.Monitor
 	torrentMonitor *monitor.Monitor
 	events         chan DownloadEvent
@@ -41,20 +41,20 @@ func NewManager() (*Manager, error) {
 		return nil, err
 	}
 
-	downloadConfig, monitorConfig, torrentConfig, err := initConfigs(configManager)
+	downloadConfig, Config, torrentConfig, err := initConfigs(configManager)
 
 	if err != nil {
 		return nil, err
 	}
 
-	downloadMonitor := monitor.NewMonitor(monitorConfig)
+	downloadMonitor := monitor.New(Config)
 
 	speedLimiter := limiter.New(downloadConfig.LimiterBurst)
 
-	downloader := downloader.NewDownloader(db, downloadMonitor, downloadConfig, speedLimiter)
+	httpengine := httpengine.New(db, downloadMonitor, downloadConfig, speedLimiter)
 
-	torrentMonitor := monitor.NewMonitor(monitorConfig)
-	torrentEngine, err := torrentengine.NewTorrentEngine(torrentConfig, db, torrentMonitor, speedLimiter)
+	torrentMonitor := monitor.New(Config)
+	torrentEngine, err := torrentengine.New(torrentConfig, db, torrentMonitor, speedLimiter)
 
 	if err != nil {
 		return nil, err
@@ -63,17 +63,17 @@ func NewManager() (*Manager, error) {
 	manager := &Manager{
 		db:             db,
 		configManager:  configManager,
-		downloader:     downloader,
+		httpengine:     httpengine,
 		monitor:        downloadMonitor,
 		events:         make(chan DownloadEvent, 128),
 		fileConflicts:  make(chan FileConflictRequest),
 		torrentEngine:  torrentEngine,
 		torrentMonitor: torrentMonitor,
-		speedLimiter: speedLimiter,
+		speedLimiter:   speedLimiter,
 	}
 
-	downloader.SetDownloadFinishedCallback(manager.handleDownloadFinished)
-	downloader.SetFileConflictHandler(manager.handleFileConflict)
+	httpengine.SetDownloadFinishedCallback(manager.handleDownloadFinished)
+	httpengine.SetFileConflictHandler(manager.handleFileConflict)
 	manager.initSpeedLimits()
 	torrentEngine.SetTorrentFinishedCallback(manager.handleTorrentFinished)
 	manager.torrentEngine.LoadTorrents()
@@ -104,20 +104,20 @@ func logFailure(action string, err error, details ...any) error {
 func newTestManager(
 	db *database.Store,
 	configManager *configmanager.ConfigManager,
-	downloader *downloader.Downloader,
+	httpengine *httpengine.Engine,
 	monitor *monitor.Monitor,
 ) *Manager {
 	m := &Manager{
 		db:            db,
 		configManager: configManager,
-		downloader:    downloader,
+		httpengine:    httpengine,
 		monitor:       monitor,
 		events:        make(chan DownloadEvent, 128),
 		fileConflicts: make(chan FileConflictRequest),
 	}
 
-	downloader.SetDownloadFinishedCallback(m.handleDownloadFinished)
-	downloader.SetFileConflictHandler(m.handleFileConflict)
+	httpengine.SetDownloadFinishedCallback(m.handleDownloadFinished)
+	httpengine.SetFileConflictHandler(m.handleFileConflict)
 
 	return m
 }

@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"bytes"
@@ -33,11 +33,11 @@ func TestSequentialRetryRewindsFile(t *testing.T) {
 	}))
 	defer server.Close()
 
-	d := &Downloader{
+	d := &Engine{
 		client:       server.Client(),
 		monitor:      &monitor.Monitor{},
 		speedLimiter: limiter.New(64 * 1024),
-		config: DownloaderConfig{
+		config: Config{
 			ChunkRetry: RetryPolicy{MaxAttempts: 3, BaseDelay: time.Millisecond, MaxDelay: time.Millisecond},
 		},
 	}

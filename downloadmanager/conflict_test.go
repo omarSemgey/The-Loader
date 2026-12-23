@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/httpengine"
 )
 
 func TestFileConflicts(t *testing.T) {
@@ -22,8 +22,8 @@ func TestHandleFileConflict(t *testing.T) {
 		fileConflicts: make(chan FileConflictRequest),
 	}
 
-	wantResolution := downloader.FileConflictKeepBoth
-	result := make(chan downloader.FileConflictResolution, 1)
+	wantResolution := httpengine.FileConflictKeepBoth
+	result := make(chan httpengine.FileConflictResolution, 1)
 
 	go func() {
 		result <- m.handleFileConflict("/downloads/example.zip")
@@ -53,7 +53,7 @@ func TestHandleFileConflictAfterShutdown(t *testing.T) {
 
 	got := m.handleFileConflict("/downloads/example.zip")
 
-	if got != downloader.FileConflictCancel {
+	if got != httpengine.FileConflictCancel {
 		t.Errorf("expected FileConflictCancel, got %d", got)
 	}
 }

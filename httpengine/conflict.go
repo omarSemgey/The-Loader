@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import "errors"
 
@@ -14,6 +14,6 @@ var ErrCancelledByUser = errors.New("download cancelled by user")
 
 type FileConflictHandler func(filePath string) FileConflictResolution
 
-func (d *Downloader) SetFileConflictHandler(handler FileConflictHandler) {
+func (d *Engine) SetFileConflictHandler(handler FileConflictHandler) {
 	d.onFileConflict = handler
 }

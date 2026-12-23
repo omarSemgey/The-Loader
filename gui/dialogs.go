@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
-	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
+	"github.com/omarSemgey/The-Loader/httpengine"
 )
 
 func newDialogWindow(parent *gtk.ApplicationWindow, title string, width int) (*gtk.Window, *gtk.Box) {
@@ -108,11 +108,11 @@ func showFileConflictDialog(parent *gtk.ApplicationWindow, request downloadmanag
 
 	var responseOnce sync.Once
 
-	respond := func(resolution downloader.FileConflictResolution) {
+	respond := func(resolution httpengine.FileConflictResolution) {
 		responseOnce.Do(func() { request.Response <- resolution })
 	}
 
-	choice := func(label, class string, resolution downloader.FileConflictResolution) *gtk.Button {
+	choice := func(label, class string, resolution httpengine.FileConflictResolution) *gtk.Button {
 		button := gtk.NewButtonWithLabel(label)
 		button.AddCSSClass(class)
 		button.ConnectClicked(func() {
@@ -128,13 +128,13 @@ func showFileConflictDialog(parent *gtk.ApplicationWindow, request downloadmanag
 	content.Append(newDialogLabel("File already exists", "section-title"))
 	content.Append(newDialogLabel(message, "dim-label"))
 	content.Append(newButtonRow(
-		choice("Cancel", "tonal-action", downloader.FileConflictCancel),
-		choice("Overwrite", "danger-action", downloader.FileConflictOverwrite),
-		choice("Keep Both", "primary-action", downloader.FileConflictKeepBoth),
+		choice("Cancel", "tonal-action", httpengine.FileConflictCancel),
+		choice("Overwrite", "danger-action", httpengine.FileConflictOverwrite),
+		choice("Keep Both", "primary-action", httpengine.FileConflictKeepBoth),
 	))
 
 	dialog.ConnectCloseRequest(func() bool {
-		respond(downloader.FileConflictCancel)
+		respond(httpengine.FileConflictCancel)
 		return false
 	})
 

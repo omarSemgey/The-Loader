@@ -87,7 +87,7 @@ func (m *Manager) openTorrentDirectory() error {
 		return nil
 	}
 
-	directory := m.torrentEngine.TorrentConfig.DownloadDirectory
+	directory := m.torrentEngine.Config.DownloadDirectory
 
 	info, err := os.Stat(directory)
 	if err != nil {

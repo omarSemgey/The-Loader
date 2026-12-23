@@ -1,5 +1,7 @@
 # The Loader
 
+![The Loader screenshot](screenshot.png)
+
 A desktop download manager for Linux. It downloads files over several connections at once, has a built-in torrent client, takes over downloads from your browser, and picks up where it left off after a restart, a crash, or a dropped connection.
 
 Built with Go and GTK4.

@@ -4,7 +4,7 @@ import (
 	"errors"
 )
 
-func (e *TorrentEngine) Pause(id int64) error {
+func (e *Engine) Pause(id int64) error {
 	foundTorrent, err := e.FindTorrent(id)
 	if err != nil && !errors.Is(err, ErrTorrentNotFound) {
 		return err
@@ -18,7 +18,7 @@ func (e *TorrentEngine) Pause(id int64) error {
 	return e.db.SetTorrentPaused(id)
 }
 
-func (e *TorrentEngine) Resume(id int64) error {
+func (e *Engine) Resume(id int64) error {
 	foundTorrent, err := e.loadTorrent(id)
 
 	if err != nil {
@@ -28,7 +28,7 @@ func (e *TorrentEngine) Resume(id int64) error {
 	return e.startTorrent(id, foundTorrent)
 }
 
-func (e *TorrentEngine) Remove(id int64) error {
+func (e *Engine) Remove(id int64) error {
 	foundTorrent, err := e.FindTorrent(id)
 	if err != nil && !errors.Is(err, ErrTorrentNotFound) {
 		return err
@@ -46,6 +46,6 @@ func (e *TorrentEngine) Remove(id int64) error {
 	return nil
 }
 
-func (e *TorrentEngine) Retry(id int64) error {
+func (e *Engine) Retry(id int64) error {
     return e.Resume(id)
 }

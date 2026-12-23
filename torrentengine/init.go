@@ -9,7 +9,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func (e *TorrentEngine) LoadTorrents() {
+func (e *Engine) LoadTorrents() {
 	torrents, err := e.db.GetTorrents()
 	if err != nil {
 		slog.Error("Could not get torrents from database", "error", err)
@@ -45,7 +45,7 @@ func (e *TorrentEngine) LoadTorrents() {
 	}
 }
 
-func (e *TorrentEngine) addSavedTorrent(savedTorrent database.Torrent) (*torrent.Torrent, error) {
+func (e *Engine) addSavedTorrent(savedTorrent database.Torrent) (*torrent.Torrent, error) {
 	if len(savedTorrent.Metainfo) > 0 {
 		loaded, err := metainfo.Load(bytes.NewReader(savedTorrent.Metainfo))
 		if err == nil {

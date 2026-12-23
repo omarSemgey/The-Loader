@@ -12,7 +12,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func (e *TorrentEngine) AddTorrentFile(file io.Reader) (int64, error) {
+func (e *Engine) AddTorrentFile(file io.Reader) (int64, error) {
 	torrentMeta, err := metainfo.Load(file)
 	if err != nil {
 		return 0, fmt.Errorf("load torrent file: %w", err)
@@ -44,7 +44,7 @@ func (e *TorrentEngine) AddTorrentFile(file io.Reader) (int64, error) {
 	return id, nil
 }
 
-func (e *TorrentEngine) AddMagnet(magnetURI string) (int64, error) {
+func (e *Engine) AddMagnet(magnetURI string) (int64, error) {
 	magnet, err := metainfo.ParseMagnetUri(magnetURI)
 	if err != nil {
 		return 0, err
@@ -73,7 +73,7 @@ func (e *TorrentEngine) AddMagnet(magnetURI string) (int64, error) {
 	return id, nil
 }
 
-func (e *TorrentEngine) initialiseTorrent(id int64, addedTorrent *torrent.Torrent) {
+func (e *Engine) initialiseTorrent(id int64, addedTorrent *torrent.Torrent) {
 	select {
 	case <-addedTorrent.GotInfo():
 	case <-addedTorrent.Closed():

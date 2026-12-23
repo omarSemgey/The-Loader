@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func newTestDownloader(t *testing.T) *Downloader {
+func newTestDownloader(t *testing.T) *Engine {
 	t.Helper()
 
 	sqlDB, err := database.InitDB(filepath.Join(t.TempDir(), "test.db"))
@@ -23,13 +23,13 @@ func newTestDownloader(t *testing.T) *Downloader {
 		sqlDB.Close()
 	})
 
-	return &Downloader{
+	return &Engine{
 		db:              db,
 		activeDownloads: make(map[int64]activeDownload),
 	}
 }
 
-func createTestDownload(t *testing.T, d *Downloader, filePath string) int64 {
+func createTestDownload(t *testing.T, d *Engine, filePath string) int64 {
 	t.Helper()
 
 	id, err := d.db.CreateDownload(database.Download{
@@ -154,7 +154,7 @@ func TestToggleDownloadActive(t *testing.T) {
 	}
 }
 
-func startFakeWorker(t *testing.T, d *Downloader, id int64) context.Context {
+func startFakeWorker(t *testing.T, d *Engine, id int64) context.Context {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(context.Background())

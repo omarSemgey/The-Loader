@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -13,7 +13,7 @@ type activeDownload struct {
 	done   chan struct{}
 }
 
-func (d *Downloader) ToggleDownload(downloadID int64) error {
+func (d *Engine) ToggleDownload(downloadID int64) error {
 	d.activeDownloadsMu.Lock()
 	_, exists := d.activeDownloads[downloadID]
 	d.activeDownloadsMu.Unlock()
@@ -25,7 +25,7 @@ func (d *Downloader) ToggleDownload(downloadID int64) error {
 	return d.ResumeDownload(downloadID, true)
 }
 
-func (d *Downloader) PauseDownload(downloadID int64) error {
+func (d *Engine) PauseDownload(downloadID int64) error {
 	err := d.db.SetDownloadPaused(downloadID)
 	if err != nil {
 		return err
@@ -36,7 +36,7 @@ func (d *Downloader) PauseDownload(downloadID int64) error {
 	return nil
 }
 
-func (d *Downloader) ResumeDownload(downloadID int64, resume bool) error {
+func (d *Engine) ResumeDownload(downloadID int64, resume bool) error {
 	fresh, err := d.neverStarted(downloadID)
 	if err != nil {
 		return err
@@ -58,7 +58,7 @@ func (d *Downloader) ResumeDownload(downloadID int64, resume bool) error {
 	return nil
 }
 
-func (d *Downloader) validateDownload(downloadID int64, resume bool) error {
+func (d *Engine) validateDownload(downloadID int64, resume bool) error {
 	download, err := d.db.GetDownload(downloadID)
 
 	if err != nil {
@@ -86,7 +86,7 @@ func (d *Downloader) validateDownload(downloadID int64, resume bool) error {
 	return nil
 }
 
-func (d *Downloader) validateRemoteFile(downloadID int64) error {
+func (d *Engine) validateRemoteFile(downloadID int64) error {
 	download, err := d.db.GetDownload(downloadID)
 
 	if err != nil {
@@ -137,7 +137,7 @@ func (d *Downloader) validateRemoteFile(downloadID int64) error {
 	return nil
 }
 
-func (d *Downloader) prepareDownload(downloadID int64, resume bool) error {
+func (d *Engine) prepareDownload(downloadID int64, resume bool) error {
 	err := d.validateDownload(downloadID, resume)
 
 	if err == nil {
@@ -167,7 +167,7 @@ func fileExists(path string) (bool, error) {
 	return true, nil
 }
 
-func (d *Downloader) StopDownload(downloadID int64) {
+func (d *Engine) StopDownload(downloadID int64) {
 	d.activeDownloadsMu.Lock()
 	download, exists := d.activeDownloads[downloadID]
 	d.activeDownloadsMu.Unlock()
@@ -180,7 +180,7 @@ func (d *Downloader) StopDownload(downloadID int64) {
 	<-download.done
 }
 
-func (d *Downloader) neverStarted(downloadID int64) (bool, error) {
+func (d *Engine) neverStarted(downloadID int64) (bool, error) {
 	download, err := d.db.GetDownload(downloadID)
 	if err != nil {
 		return false, err

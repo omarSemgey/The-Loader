@@ -9,7 +9,7 @@ import (
 
 	"github.com/omarSemgey/The-Loader/configmanager"
 	"github.com/omarSemgey/The-Loader/database"
-	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/httpengine"
 	"github.com/omarSemgey/The-Loader/monitor"
 	"github.com/omarSemgey/The-Loader/torrentengine"
 )
@@ -38,7 +38,7 @@ func (m *Manager) ResumeInterruptedDownloads() error {
 
 	for _, download := range downloads {
 		go func() {
-			err := m.downloader.ResumeDownload(download.ID, true)
+			err := m.httpengine.ResumeDownload(download.ID, true)
 			if err != nil {
 				slog.Error("Could not resume interrupted download", "download_id", download.ID, "error", err)
 				err := m.db.SetDownloadFailed(download.ID)
@@ -52,19 +52,19 @@ func (m *Manager) ResumeInterruptedDownloads() error {
 	return nil
 }
 
-func initConfigs(configManager *configmanager.ConfigManager) (downloader.DownloaderConfig, monitor.MonitorConfig, torrentengine.TorrentConfig, error) {
+func initConfigs(configManager *configmanager.ConfigManager) (httpengine.Config, monitor.Config, torrentengine.Config, error) {
 	configs, err := configManager.InitConfigs()
 
 	if err != nil {
-		return downloader.DownloaderConfig{}, monitor.MonitorConfig{}, torrentengine.TorrentConfig{}, err
+		return httpengine.Config{}, monitor.Config{}, torrentengine.Config{}, err
 	}
 
-	monitorConfig := monitor.MonitorConfig{
+	Config := monitor.Config{
 		Interval:       configs.MonitorInterval,
 		SmoothingAlpha: configs.SpeedSmoothingAlpha,
 	}
 
-	downloadConfig := downloader.DownloaderConfig{
+	downloadConfig := httpengine.Config{
 		DownloadDirectory: configs.DownloadDirectory,
 
 		MaxConnections:         configs.MaxConnections,
@@ -81,23 +81,23 @@ func initConfigs(configManager *configmanager.ConfigManager) (downloader.Downloa
 		HighLatencyThreshold: configs.HighLatencyThreshold,
 		LowLatencyThreshold:  configs.LowLatencyThreshold,
 
-		MetadataRetry: downloader.RetryPolicy{
+		MetadataRetry: httpengine.RetryPolicy{
 			MaxAttempts: configs.MetadataMaxAttempts,
 			BaseDelay:   configs.MetadataRetryBaseDelay,
 			MaxDelay:    configs.MetadataRetryMaxDelay,
 		},
-		ChunkRetry: downloader.RetryPolicy{
+		ChunkRetry: httpengine.RetryPolicy{
 			MaxAttempts: configs.ChunkMaxAttempts,
 			BaseDelay:   configs.ChunkRetryBaseDelay,
 			MaxDelay:    configs.ChunkRetryMaxDelay,
 		},
 	}
 
-	torrentConfig := torrentengine.TorrentConfig{
+	torrentConfig := torrentengine.Config{
 		DownloadDirectory: configs.DownloadDirectory,
 	}
 
-	return downloadConfig, monitorConfig, torrentConfig, nil
+	return downloadConfig, Config, torrentConfig, nil
 }
 
 func (m *Manager) initSpeedLimits() {

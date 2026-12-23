@@ -13,9 +13,9 @@ import (
 	"syscall"
 
 	"github.com/omarSemgey/The-Loader/browser/bridge"
-	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
 	"github.com/omarSemgey/The-Loader/gui"
+	"github.com/omarSemgey/The-Loader/httpengine"
 	"github.com/omarSemgey/The-Loader/instance"
 	"github.com/omarSemgey/The-Loader/logging"
 )
@@ -109,10 +109,10 @@ func main() {
 		ShowRequests:   showRequests,
 
 		SelectSpeedProfile: downloadManager.SelectSpeedProfile,
-		GetConfig:           downloadManager.GetConfig,
-		UpdateConfigValue:   downloadManager.UpdateConfigValue,
-		CreateSpeedProfile:  downloadManager.CreateSpeedProfile,
-		DeleteSpeedProfile:  downloadManager.DeleteSpeedProfile,
+		GetConfig:          downloadManager.GetConfig,
+		UpdateConfigValue:  downloadManager.UpdateConfigValue,
+		CreateSpeedProfile: downloadManager.CreateSpeedProfile,
+		DeleteSpeedProfile: downloadManager.DeleteSpeedProfile,
 
 		AddTorrentFile:   downloadManager.AddTorrentWithFile,
 		GetTorrentFiles:  downloadManager.GetTorrentFiles,
@@ -138,7 +138,7 @@ func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) 
 	socketPath := filepath.Join(runtimeDirectory, "the-loader.sock")
 
 	return bridge.Serve(ctx, socketPath, func(request bridge.DownloadRequest) (int64, error) {
-		return downloadManager.AddDownloadWithInfo(downloader.RequestInfo{
+		return downloadManager.AddDownloadWithInfo(httpengine.RequestInfo{
 			URL:       request.URL,
 			Cookie:    request.Cookie,
 			Referrer:  request.Referrer,

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/httpengine"
 )
 
 func (m *Manager) AddDownload(url string) (int64, error) {
@@ -16,14 +16,14 @@ func (m *Manager) AddDownload(url string) (int64, error) {
 		return m.AddTorrentWithMagnet(url)
 	}
 
-	return m.AddDownloadWithInfo(downloader.RequestInfo{URL: url})
+	return m.AddDownloadWithInfo(httpengine.RequestInfo{URL: url})
 }
 
-func (m *Manager) AddDownloadWithInfo(info downloader.RequestInfo) (int64, error) {
+func (m *Manager) AddDownloadWithInfo(info httpengine.RequestInfo) (int64, error) {
 	if m.shuttingDown.Load() {
 		return 0, nil
 	}
-	downloadID, err := m.downloader.StartDownload(info)
+	downloadID, err := m.httpengine.StartDownload(info)
 
 	if err != nil {
 		return 0, err
@@ -129,8 +129,8 @@ func (m *Manager) GetDownloads() ([]DownloadInfo, error) {
 			DownloadedBytes: downloadedBytes,
 			ETA:             eta,
 			ETAAvailable:    etaAvailable,
-			Peers:   peers,
-			Seeders: seeders,
+			Peers:           peers,
+			Seeders:         seeders,
 		})
 	}
 

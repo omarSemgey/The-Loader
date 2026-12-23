@@ -8,7 +8,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func (e *TorrentEngine) MagnetURI(id int64) (string, error) {
+func (e *Engine) MagnetURI(id int64) (string, error) {
 	savedTorrent, err := e.db.GetTorrent(id)
 	if err != nil {
 		return "", err

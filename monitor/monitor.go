@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-type MonitorConfig struct {
+type Config struct {
 	Interval       time.Duration
 	SmoothingAlpha float64
 }
@@ -18,7 +18,7 @@ type Monitor struct {
 	smoothedSpeed atomic.Int64
 
 	downloadStats sync.Map
-	config        MonitorConfig
+	config        Config
 }
 
 type Reader struct {
@@ -40,7 +40,7 @@ type DownloadStats struct {
 	mu                    sync.Mutex
 }
 
-func NewMonitor(config MonitorConfig) *Monitor {
+func New(config Config) *Monitor {
 	m := &Monitor{
 		config: config,
 	}

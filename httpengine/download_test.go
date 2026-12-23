@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"errors"
@@ -12,14 +12,14 @@ import (
 func TestCalculateChunkSize(t *testing.T) {
 	tests := []struct {
 		name         string
-		config       DownloaderConfig
+		config       Config
 		partSize     int64
 		responseTime time.Duration
 		want         int64
 	}{
 		{
 			name: "normal latency",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     1024,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -32,7 +32,7 @@ func TestCalculateChunkSize(t *testing.T) {
 		},
 		{
 			name: "high latency",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     1024,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -45,7 +45,7 @@ func TestCalculateChunkSize(t *testing.T) {
 		},
 		{
 			name: "low latency",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     1024,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -58,7 +58,7 @@ func TestCalculateChunkSize(t *testing.T) {
 		},
 		{
 			name: "maximum limit",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     4096,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -71,7 +71,7 @@ func TestCalculateChunkSize(t *testing.T) {
 		},
 		{
 			name: "minimum limit",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     256,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -84,7 +84,7 @@ func TestCalculateChunkSize(t *testing.T) {
 		},
 		{
 			name: "smaller than chunk size",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     1024,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -97,7 +97,7 @@ func TestCalculateChunkSize(t *testing.T) {
 		},
 		{
 			name: "zero part size",
-			config: DownloaderConfig{
+			config: Config{
 				InitialChunkSize:     1024,
 				MinChunkSize:         256,
 				MaxChunkSize:         4096,
@@ -112,7 +112,7 @@ func TestCalculateChunkSize(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			d := &Downloader{config: test.config}
+			d := &Engine{config: test.config}
 
 			got := d.calculateChunkSize(test.partSize, test.responseTime)
 
@@ -124,7 +124,7 @@ func TestCalculateChunkSize(t *testing.T) {
 }
 
 func TestValidateContentRange(t *testing.T) {
-	d := &Downloader{}
+	d := &Engine{}
 
 	tests := []struct {
 		name         string
@@ -170,7 +170,7 @@ func TestValidateContentRange(t *testing.T) {
 }
 
 func TestDownloadPartInvalidChunkSize(t *testing.T) {
-	d := &Downloader{}
+	d := &Engine{}
 
 	download := database.Download{
 		ID:        1,

@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -35,7 +35,7 @@ func (p RetryPolicy) delay(attempt int) time.Duration {
 	return delay/2 + rand.N(delay/2)
 }
 
-func (d *Downloader) retry(ctx context.Context, policy RetryPolicy, task string, downloadID int64, op func() error) error {
+func (d *Engine) retry(ctx context.Context, policy RetryPolicy, task string, downloadID int64, op func() error) error {
 	var transientFailures, offlineFailures int
 
 	for {

@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -18,7 +18,7 @@ func newScheduler(maxConcurrentDownloads int) *scheduler {
 	}
 }
 
-func (d *Downloader) scheduleDownload(downloadID int64, newDownload bool) {
+func (d *Engine) scheduleDownload(downloadID int64, newDownload bool) {
 	if d.ShuttingDown {
 		return
 	}

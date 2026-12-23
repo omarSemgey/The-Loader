@@ -7,7 +7,7 @@ import (
 	"github.com/anacrolix/torrent"
 )
 
-func (e *TorrentEngine) monitorTorrent(id int64, monitoredTorrent *torrent.Torrent) {
+func (e *Engine) monitorTorrent(id int64, monitoredTorrent *torrent.Torrent) {
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 

@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"net/http"
@@ -27,7 +27,7 @@ func TestGetDownloadMetadataAttempt(t *testing.T) {
 	}))
 	defer server.Close()
 
-	d := &Downloader{client: server.Client()}
+	d := &Engine{client: server.Client()}
 
 	metadata, err := d.getDownloadMetadataAttempt(t.Context(), RequestInfo{
 		URL: server.URL,
@@ -67,7 +67,7 @@ func TestGetDownloadMetadataWithoutRangeSupport(t *testing.T) {
 	}))
 	defer server.Close()
 
-	d := &Downloader{client: server.Client()}
+	d := &Engine{client: server.Client()}
 
 	metadata, err := d.getDownloadMetadataAttempt(t.Context(), RequestInfo{
 		URL: server.URL,
@@ -100,7 +100,7 @@ func TestGetDownloadMetadataInvalidContentRange(t *testing.T) {
 	}))
 	defer server.Close()
 
-	d := &Downloader{client: server.Client()}
+	d := &Engine{client: server.Client()}
 
 	metadata, err := d.getDownloadMetadataAttempt(t.Context(), RequestInfo{
 		URL: server.URL,

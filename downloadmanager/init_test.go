@@ -23,7 +23,7 @@ func TestInitConfigs(t *testing.T) {
 		t.Fatalf("failed to create config manager: %v", err)
 	}
 
-	downloadConfig, monitorConfig, torrentConfig, err := initConfigs(cm)
+	downloadConfig, Config, torrentConfig, err := initConfigs(cm)
 	if err != nil {
 		t.Fatalf("initConfigs failed: %v", err)
 	}
@@ -57,12 +57,12 @@ func TestInitConfigs(t *testing.T) {
 		t.Errorf("expected chunk max attempts %d, got %d", config.ChunkMaxAttempts, downloadConfig.ChunkRetry.MaxAttempts)
 	}
 
-	if monitorConfig.Interval != config.MonitorInterval {
-		t.Errorf("expected monitor interval %v, got %v", config.MonitorInterval, monitorConfig.Interval)
+	if Config.Interval != config.MonitorInterval {
+		t.Errorf("expected monitor interval %v, got %v", config.MonitorInterval, Config.Interval)
 	}
 
-	if monitorConfig.SmoothingAlpha != config.SpeedSmoothingAlpha {
-		t.Errorf("expected smoothing alpha %f, got %f", config.SpeedSmoothingAlpha, monitorConfig.SmoothingAlpha)
+	if Config.SmoothingAlpha != config.SpeedSmoothingAlpha {
+		t.Errorf("expected smoothing alpha %f, got %f", config.SpeedSmoothingAlpha, Config.SmoothingAlpha)
 	}
 
 	if torrentConfig.DownloadDirectory != config.DownloadDirectory {

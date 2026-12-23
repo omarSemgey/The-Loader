@@ -42,7 +42,7 @@ func (m *Manager) ToggleDownload(downloadID int64) error {
 	if m.shuttingDown.Load() {
 		return nil
 	}
-	return m.downloader.ToggleDownload(downloadID)
+	return m.httpengine.ToggleDownload(downloadID)
 }
 
 func (m *Manager) toggleTorrent(torrentID int64) error {
@@ -63,20 +63,20 @@ func (m *Manager) RetryDownload(downloadID int64) error {
 		return nil
 	}
 
-	err := m.downloader.PauseDownload(downloadID)
+	err := m.httpengine.PauseDownload(downloadID)
 
 	if err != nil {
 		return err
 	}
 
-	return m.downloader.ResumeDownload(downloadID, false)
+	return m.httpengine.ResumeDownload(downloadID, false)
 }
 
-func (m *Manager) RetryTorrent(id int64) error{
+func (m *Manager) RetryTorrent(id int64) error {
 	if m.shuttingDown.Load() {
 		return nil
 	}
-	
+
 	err := m.torrentEngine.Retry(id)
 	if err != nil {
 		return err
@@ -90,7 +90,7 @@ func (m *Manager) UpdateDownloadURL(downloadID int64, url string) error {
 		return nil
 	}
 
-	err := m.downloader.PauseDownload(downloadID)
+	err := m.httpengine.PauseDownload(downloadID)
 
 	if err != nil {
 		return err
@@ -110,7 +110,7 @@ func (m *Manager) UpdateDownloadInfo(downloadID int64, info database.DownloadReq
 		return nil
 	}
 
-	err := m.downloader.PauseDownload(downloadID)
+	err := m.httpengine.PauseDownload(downloadID)
 
 	if err != nil {
 		return err
@@ -135,13 +135,13 @@ func (m *Manager) DeleteFile(downloadID int64) error {
 		return err
 	}
 
-	err = m.downloader.PauseDownload(downloadID)
+	err = m.httpengine.PauseDownload(downloadID)
 	if err != nil {
 		return err
 	}
 
 	if download.RequiresCredentials {
-		err := m.downloader.Credentials.Delete(download.ID)
+		err := m.httpengine.Credentials.Delete(download.ID)
 		if err != nil {
 			slog.Warn("Could not remove the saved cookies of a deleted download from the keyring.", "download", download.ID, "error", err)
 		}
@@ -167,14 +167,14 @@ func (m *Manager) DeleteDownload(downloadID int64) error {
 		return err
 	}
 
-	err = m.downloader.PauseDownload(downloadID)
+	err = m.httpengine.PauseDownload(downloadID)
 
 	if err != nil {
 		return err
 	}
 
 	if download.RequiresCredentials {
-		err := m.downloader.Credentials.Delete(download.ID)
+		err := m.httpengine.Credentials.Delete(download.ID)
 		if err != nil {
 			slog.Warn("Could not remove the saved cookies of a deleted download from the keyring.", "download", download.ID, "error", err)
 		}
@@ -237,5 +237,5 @@ func (m *Manager) torrentDataPath(torrent database.Torrent) (string, error) {
 		return "", fmt.Errorf("torrent %d has an unsafe name %q, refusing to delete its data", torrent.ID, name)
 	}
 
-	return filepath.Join(m.torrentEngine.TorrentConfig.DownloadDirectory, name), nil
+	return filepath.Join(m.torrentEngine.Config.DownloadDirectory, name), nil
 }

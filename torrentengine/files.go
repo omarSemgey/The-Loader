@@ -8,7 +8,7 @@ import (
 	"github.com/omarSemgey/The-Loader/database"
 )
 
-func (e *TorrentEngine) saveFiles(id int64, torrent *torrent.Torrent) error {
+func (e *Engine) saveFiles(id int64, torrent *torrent.Torrent) error {
 	files := torrent.Files()
 	rows := make([]database.TorrentFile, 0, len(files))
 
@@ -19,7 +19,7 @@ func (e *TorrentEngine) saveFiles(id int64, torrent *torrent.Torrent) error {
 	return e.db.SaveTorrentFiles(id, rows)
 }
 
-func (e *TorrentEngine) applySelection(id int64, torrent *torrent.Torrent) error {
+func (e *Engine) applySelection(id int64, torrent *torrent.Torrent) error {
 	rows, err := e.db.GetTorrentFiles(id)
 	if err != nil {
 		return err
@@ -65,7 +65,7 @@ func selectedProgress(torrent *torrent.Torrent) (completed, total int64) {
 	return completed, total
 }
 
-func (e *TorrentEngine) SetSelectedFiles(id int64, selectedIndexes []int) error {
+func (e *Engine) SetSelectedFiles(id int64, selectedIndexes []int) error {
 	if len(selectedIndexes) == 0 {
 		return ErrNoFilesSelected
 	}
@@ -99,7 +99,7 @@ func (e *TorrentEngine) SetSelectedFiles(id int64, selectedIndexes []int) error 
 	return e.startTorrent(id, foundTorrent)
 }
 
-func (e *TorrentEngine) progress(id int64, t *torrent.Torrent) (completed, total int64) {
+func (e *Engine) progress(id int64, t *torrent.Torrent) (completed, total int64) {
     completed, total = selectedProgress(t)
     for _, run := range t.PieceStateRuns() {
         if !run.Hashing && !run.QueuedForHash {

@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -27,7 +27,7 @@ type checkpointWriter struct {
 	checkpointSize int64
 }
 
-func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
+func (d *Engine) StartDownload(info RequestInfo) (int64, error) {
 	info.separateSensitiveHeaders()
 	metadataCtx, metadataCancel := context.WithCancel(context.Background())
 
@@ -130,7 +130,7 @@ func (d *Downloader) StartDownload(info RequestInfo) (int64, error) {
 	return downloadID, nil
 }
 
-func (d *Downloader) runDownload(ctx context.Context, downloadID int64, newDownload bool) error {
+func (d *Engine) runDownload(ctx context.Context, downloadID int64, newDownload bool) error {
 	err := d.executeDownload(ctx, downloadID, newDownload)
 
 	if ctx.Err() != nil {
@@ -158,7 +158,7 @@ func (d *Downloader) runDownload(ctx context.Context, downloadID int64, newDownl
 	return err
 }
 
-func (d *Downloader) startSequentialDownload(ctx context.Context, downloadID int64, info RequestInfo, file *os.File) error {
+func (d *Engine) startSequentialDownload(ctx context.Context, downloadID int64, info RequestInfo, file *os.File) error {
 	return d.retry(ctx, d.config.ChunkRetry, fmt.Sprintf("downloading %d", downloadID), downloadID, func() error {
 		err := rewind(file)
 
@@ -178,7 +178,7 @@ func (d *Downloader) startSequentialDownload(ctx context.Context, downloadID int
 	})
 }
 
-func (d *Downloader) startChunkDownload(ctx context.Context, download database.Download, newDownload bool, info RequestInfo, file *os.File) error {
+func (d *Engine) startChunkDownload(ctx context.Context, download database.Download, newDownload bool, info RequestInfo, file *os.File) error {
 	var wg sync.WaitGroup
 
 	partCount := int64(d.config.MaxConnections)
@@ -234,7 +234,7 @@ func (d *Downloader) startChunkDownload(ctx context.Context, download database.D
 	return errors.Join(errs...)
 }
 
-func (d *Downloader) sequentialDownload(info RequestInfo, downloadID int64, file *os.File, ctx context.Context) error {
+func (d *Engine) sequentialDownload(info RequestInfo, downloadID int64, file *os.File, ctx context.Context) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, info.URL, nil)
 
 	if err != nil {
@@ -273,7 +273,7 @@ func (d *Downloader) sequentialDownload(info RequestInfo, downloadID int64, file
 	return nil
 }
 
-func (d *Downloader) verifyChunkDownloadFinishedSuccessfully(downloadID int64) error {
+func (d *Engine) verifyChunkDownloadFinishedSuccessfully(downloadID int64) error {
 	download, err := d.db.GetDownload(downloadID)
 
 	if err != nil {
@@ -305,7 +305,7 @@ func (d *Downloader) verifyChunkDownloadFinishedSuccessfully(downloadID int64) e
 	return nil
 }
 
-func (d *Downloader) verifySequentialDownloadFinishedSuccessfully(downloadID int64) error {
+func (d *Engine) verifySequentialDownloadFinishedSuccessfully(downloadID int64) error {
 	download, err := d.db.GetDownload(downloadID)
 
 	if err != nil {
@@ -325,7 +325,7 @@ func (d *Downloader) verifySequentialDownloadFinishedSuccessfully(downloadID int
 	return nil
 }
 
-func (d *Downloader) validateContentRange(resp *http.Response, expectedStart int64, expectedEnd int64, expectedTotal int64) error {
+func (d *Engine) validateContentRange(resp *http.Response, expectedStart int64, expectedEnd int64, expectedTotal int64) error {
 	contentRange := resp.Header.Get("Content-Range")
 
 	var start, end, total int64
@@ -351,7 +351,7 @@ func (d *Downloader) validateContentRange(resp *http.Response, expectedStart int
 	return nil
 }
 
-func (d *Downloader) downloadPart(ctx context.Context, download database.Download, part database.DownloadPart, info RequestInfo, file *os.File) error {
+func (d *Engine) downloadPart(ctx context.Context, download database.Download, part database.DownloadPart, info RequestInfo, file *os.File) error {
 	if download.ChunkSize <= 0 {
 		return fmt.Errorf("invalid chunk size: %d", download.ChunkSize)
 	}
@@ -387,7 +387,7 @@ func (d *Downloader) downloadPart(ctx context.Context, download database.Downloa
 	return nil
 }
 
-func (d *Downloader) fetchRange(ctx context.Context, download database.Download, partID int64, file *os.File, start, end int64, info RequestInfo) (int64, int64, error) {
+func (d *Engine) fetchRange(ctx context.Context, download database.Download, partID int64, file *os.File, start, end int64, info RequestInfo) (int64, int64, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, info.URL, nil)
 
 	if err != nil {
@@ -453,7 +453,7 @@ func (d *Downloader) fetchRange(ctx context.Context, download database.Download,
 	return position, countReader.bytesRead, errors.Join(copyErr, saveErr)
 }
 
-func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newDownload bool) error {
+func (d *Engine) executeDownload(ctx context.Context, downloadID int64, newDownload bool) error {
 	download, err := d.db.GetDownload(downloadID)
 	if err != nil {
 		return err
@@ -533,7 +533,7 @@ func (d *Downloader) executeDownload(ctx context.Context, downloadID int64, newD
 	return d.verifyDownloadChecksum(download)
 }
 
-func (d *Downloader) calculateChunkSize(partSize int64, initialResponseTime time.Duration) int64 {
+func (d *Engine) calculateChunkSize(partSize int64, initialResponseTime time.Duration) int64 {
 	initialSize := d.config.InitialChunkSize
 	minSize := d.config.MinChunkSize
 	maxSize := d.config.MaxChunkSize

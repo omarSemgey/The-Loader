@@ -3,7 +3,7 @@ package downloadmanager
 import (
 	"testing"
 
-	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/httpengine"
 )
 
 func TestAddDownloadAfterShutdown(t *testing.T) {
@@ -25,7 +25,7 @@ func TestAddDownloadWithInfoAfterShutdown(t *testing.T) {
 	m := &Manager{}
 	m.shuttingDown.Store(true)
 
-	id, err := m.AddDownloadWithInfo(downloader.RequestInfo{
+	id, err := m.AddDownloadWithInfo(httpengine.RequestInfo{
 		URL: "https://example.com/file.zip",
 	})
 

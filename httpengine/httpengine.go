@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"crypto/tls"
@@ -11,7 +11,7 @@ import (
 	"github.com/omarSemgey/The-Loader/monitor"
 )
 
-type DownloaderConfig struct {
+type Config struct {
 	DownloadDirectory string
 
 	MaxConnections         int
@@ -32,7 +32,7 @@ type DownloaderConfig struct {
 	ChunkRetry    RetryPolicy
 }
 
-type Downloader struct {
+type Engine struct {
 	db                 *database.Store
 	client             *http.Client
 	activeDownloads    map[int64]activeDownload
@@ -40,7 +40,7 @@ type Downloader struct {
 	monitor            *monitor.Monitor
 	scheduler          *scheduler
 	speedLimiter       *limiter.Limiter
-	config             DownloaderConfig
+	config             Config
 	Credentials        *CredentialStore
 	onDownloadFinished DownloadFinishedCallback
 	workers            sync.WaitGroup
@@ -60,14 +60,14 @@ func newHTTPClient(timeout time.Duration, maxConcurrentDownloads int, maxConnect
 	return &http.Client{Transport: transport}
 }
 
-func NewDownloader(db *database.Store, downloadMonitor *monitor.Monitor, downloaderConfig DownloaderConfig, speedLimiter *limiter.Limiter) *Downloader {
-	return &Downloader{
+func New(db *database.Store, downloadMonitor *monitor.Monitor, Config Config, speedLimiter *limiter.Limiter) *Engine {
+	return &Engine{
 		db:              db,
-		client:          newHTTPClient(downloaderConfig.ResponseHeaderTimeout, downloaderConfig.MaxConcurrentDownloads, downloaderConfig.MaxConnections),
+		client:          newHTTPClient(Config.ResponseHeaderTimeout, Config.MaxConcurrentDownloads, Config.MaxConnections),
 		activeDownloads: make(map[int64]activeDownload),
 		monitor:         downloadMonitor,
-		scheduler:       newScheduler(downloaderConfig.MaxConcurrentDownloads),
-		config:          downloaderConfig,
+		scheduler:       newScheduler(Config.MaxConcurrentDownloads),
+		config:          Config,
 		speedLimiter:    speedLimiter,
 		Credentials:     &CredentialStore{},
 	}

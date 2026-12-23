@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -24,7 +24,7 @@ type downloadMetadata struct {
 	checksum            string
 }
 
-func (d *Downloader) getDownloadMetadata(ctx context.Context, info RequestInfo) (downloadMetadata, error) {
+func (d *Engine) getDownloadMetadata(ctx context.Context, info RequestInfo) (downloadMetadata, error) {
 	var metadata downloadMetadata
 
 	err := d.retry(ctx, d.config.MetadataRetry, "fetching file details for "+logging.SafeURL(info.URL), -1, func() error {
@@ -41,7 +41,7 @@ func (d *Downloader) getDownloadMetadata(ctx context.Context, info RequestInfo) 
 	return metadata, nil
 }
 
-func (d *Downloader) getDownloadMetadataAttempt(ctx context.Context, info RequestInfo) (downloadMetadata, error) {
+func (d *Engine) getDownloadMetadataAttempt(ctx context.Context, info RequestInfo) (downloadMetadata, error) {
 	metadata := downloadMetadata{
 		size:           -1,
 		rangeSupported: false,

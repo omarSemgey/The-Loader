@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"crypto/sha256"
@@ -20,7 +20,7 @@ func TestVerifyDownloadChecksum(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	d := &Downloader{}
+	d := &Engine{}
 
 	tests := []struct {
 		name     string
@@ -49,7 +49,7 @@ func TestVerifyDownloadChecksum(t *testing.T) {
 }
 
 func TestVerifyDownloadChecksumMissingFile(t *testing.T) {
-	d := &Downloader{}
+	d := &Engine{}
 
 	err := d.verifyDownloadChecksum(database.Download{
 		FilePath: t.TempDir() + "/missing.txt",

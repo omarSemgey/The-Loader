@@ -7,7 +7,7 @@ import (
 	"github.com/anacrolix/torrent/metainfo"
 )
 
-func (e *TorrentEngine) getInfoHash(id int64) (metainfo.Hash, error) {
+func (e *Engine) getInfoHash(id int64) (metainfo.Hash, error) {
 	e.hashesMu.Lock()
 	hash, exists := e.hashes[id]
 	e.hashesMu.Unlock()
@@ -31,7 +31,7 @@ func (e *TorrentEngine) getInfoHash(id int64) (metainfo.Hash, error) {
 	return hash, nil
 }
 
-func (e *TorrentEngine) FindTorrent(id int64) (*torrent.Torrent, error) {
+func (e *Engine) FindTorrent(id int64) (*torrent.Torrent, error) {
 	hash, err := e.getInfoHash(id)
 	if err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func (e *TorrentEngine) FindTorrent(id int64) (*torrent.Torrent, error) {
 	return foundTorrent, nil
 }
 
-func (e *TorrentEngine) loadTorrent(id int64) (*torrent.Torrent, error) {
+func (e *Engine) loadTorrent(id int64) (*torrent.Torrent, error) {
     foundTorrent, err := e.FindTorrent(id)
 
     if !errors.Is(err, ErrTorrentNotFound) {
@@ -79,7 +79,7 @@ func (e *TorrentEngine) loadTorrent(id int64) (*torrent.Torrent, error) {
     return addedTorrent, nil
 }
 
-func (e *TorrentEngine) PeerCounts(id int64) (peers, seeders int) {
+func (e *Engine) PeerCounts(id int64) (peers, seeders int) {
     foundTorrent, err := e.FindTorrent(id)
     if err != nil {
         return 0, 0

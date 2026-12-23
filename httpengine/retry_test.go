@@ -1,4 +1,4 @@
-package downloader
+package httpengine
 
 import (
 	"context"
@@ -146,7 +146,7 @@ func TestRetryCanceledBeforeFirstAttempt(t *testing.T) {
 }
 
 func runRetry(ctx context.Context, policy RetryPolicy, op func() error) error {
-	return (&Downloader{}).retry(ctx, policy, "test", 0, op)
+	return (&Engine{}).retry(ctx, policy, "test", 0, op)
 }
 
 func TestRetryFallbackError(t *testing.T) {

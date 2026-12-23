@@ -1,9 +1,9 @@
-package downloader
+package httpengine
 
 import "testing"
 
 func TestSetFileConflictHandler(t *testing.T) {
-	d := &Downloader{}
+	d := &Engine{}
 
 	called := false
 

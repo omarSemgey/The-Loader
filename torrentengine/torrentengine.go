@@ -12,28 +12,28 @@ import (
 	"github.com/omarSemgey/The-Loader/monitor"
 )
 
-type TorrentConfig struct {
+type Config struct {
 	DownloadDirectory string
 }
 
-type TorrentEngine struct {
-	client        *torrent.Client
-	db            *database.Store
-	monitor       *monitor.Monitor
-	hashesMu      sync.Mutex
-	hashes        map[int64]metainfo.Hash
-	TorrentConfig TorrentConfig
-	onFinished    func(id int64, completed bool)
-	fileStorage   storage.ClientImplCloser
-	clientMu      sync.Mutex
-	clientConfig  *torrent.ClientConfig
+type Engine struct {
+	client       *torrent.Client
+	db           *database.Store
+	monitor      *monitor.Monitor
+	hashesMu     sync.Mutex
+	hashes       map[int64]metainfo.Hash
+	Config       Config
+	onFinished   func(id int64, completed bool)
+	fileStorage  storage.ClientImplCloser
+	clientMu     sync.Mutex
+	clientConfig *torrent.ClientConfig
 }
 
-func NewTorrentEngine(torrentConfig TorrentConfig, db *database.Store, monitor *monitor.Monitor, speedLimiter *limiter.Limiter) (*TorrentEngine, error) {
+func New(Config Config, db *database.Store, monitor *monitor.Monitor, speedLimiter *limiter.Limiter) (*Engine, error) {
 	clientConfig := torrent.NewDefaultClientConfig()
 
 	fileStorage := storage.NewFileOpts(storage.NewFileClientOpts{
-		ClientBaseDir: torrentConfig.DownloadDirectory,
+		ClientBaseDir: Config.DownloadDirectory,
 		KeepFileModes: true,
 	})
 
@@ -41,23 +41,25 @@ func NewTorrentEngine(torrentConfig TorrentConfig, db *database.Store, monitor *
 	clientConfig.DownloadRateLimiter = speedLimiter.Rate()
 	clientConfig.NoUpload = true
 
-	return &TorrentEngine{
-		clientConfig:  clientConfig,
-		fileStorage:   fileStorage,
-		db:            db,
-		monitor:       monitor,
-		hashes:        make(map[int64]metainfo.Hash),
-		TorrentConfig: torrentConfig,
+	return &Engine{
+		clientConfig: clientConfig,
+		fileStorage:  fileStorage,
+		db:           db,
+		monitor:      monitor,
+		hashes:       make(map[int64]metainfo.Hash),
+		Config:       Config,
 	}, nil
 }
 
-func (e *TorrentEngine) CloseTorrentEngine() {
+func (e *Engine) CloseEngine() {
 	e.clientMu.Lock()
 	defer e.clientMu.Unlock()
+
 	if e.client != nil {
 		e.client.Close()
 		e.client = nil
 	}
+
 	if e.fileStorage != nil {
 		if err := e.fileStorage.Close(); err != nil {
 			slog.Error("Could not close torrent storage", "error", err)
@@ -65,11 +67,11 @@ func (e *TorrentEngine) CloseTorrentEngine() {
 	}
 }
 
-func (e *TorrentEngine) SetTorrentFinishedCallback(callback func(int64, bool)) {
+func (e *Engine) SetTorrentFinishedCallback(callback func(int64, bool)) {
 	e.onFinished = callback
 }
 
-func (e *TorrentEngine) addToClient(add func(*torrent.Client) (*torrent.Torrent, error)) (*torrent.Torrent, error) {
+func (e *Engine) addToClient(add func(*torrent.Client) (*torrent.Torrent, error)) (*torrent.Torrent, error) {
 	e.clientMu.Lock()
 	defer e.clientMu.Unlock()
 	if e.client == nil {
@@ -82,7 +84,7 @@ func (e *TorrentEngine) addToClient(add func(*torrent.Client) (*torrent.Torrent,
 	return add(e.client)
 }
 
-func (e *TorrentEngine) closeClientIfIdle() {
+func (e *Engine) closeClientIfIdle() {
 	e.clientMu.Lock()
 	defer e.clientMu.Unlock()
 	if e.client == nil || len(e.client.Torrents()) > 0 {

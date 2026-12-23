@@ -6,7 +6,7 @@ import (
 
 	"github.com/omarSemgey/The-Loader/configmanager"
 	"github.com/omarSemgey/The-Loader/database"
-	"github.com/omarSemgey/The-Loader/downloader"
+	"github.com/omarSemgey/The-Loader/httpengine"
 	"github.com/omarSemgey/The-Loader/limiter"
 	"github.com/omarSemgey/The-Loader/monitor"
 	"github.com/omarSemgey/The-Loader/torrentengine"
@@ -25,16 +25,16 @@ func TestShutdown(t *testing.T) {
 		t.Fatalf("failed to create config manager: %v", err)
 	}
 
-	downloadMonitor := monitor.NewMonitor(monitor.MonitorConfig{
+	downloadMonitor := monitor.New(monitor.Config{
 		Interval: time.Second,
 	})
-	d := downloader.NewDownloader(db, downloadMonitor, downloader.DownloaderConfig{}, limiter.New(512*1024))
+	d := httpengine.New(db, downloadMonitor, httpengine.Config{}, limiter.New(512*1024))
 
-	torrentMonitor := monitor.NewMonitor(monitor.MonitorConfig{
+	torrentMonitor := monitor.New(monitor.Config{
 		Interval: time.Second,
 	})
 
-	torrentEngine, err := torrentengine.NewTorrentEngine(torrentengine.TorrentConfig{DownloadDirectory: t.TempDir()}, db, torrentMonitor, limiter.New(512*1024))
+	torrentEngine, err := torrentengine.New(torrentengine.Config{DownloadDirectory: t.TempDir()}, db, torrentMonitor, limiter.New(512*1024))
 
 	if err != nil {
 		t.Fatalf("failed to create torrent engine: %v", err)

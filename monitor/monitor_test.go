@@ -112,7 +112,7 @@ func TestGetDownloadSpeed(t *testing.T) {
 
 func TestUpdateDownloadSpeeds(t *testing.T) {
 	monitor := &Monitor{
-		config: MonitorConfig{SmoothingAlpha: 0.3},
+		config: Config{SmoothingAlpha: 0.3},
 	}
 
 	monitor.RegisterDownload(1, 0, 1000)

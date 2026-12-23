@@ -1,6 +1,6 @@
-package downloader
+package httpengine
 
-func (d *Downloader) Shutdown() {
+func (d *Engine) Shutdown() {
 	d.activeDownloadsMu.Lock()
 
 	d.ShuttingDown = true

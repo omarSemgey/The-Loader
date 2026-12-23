@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omarSemgey/The-Loader/downloader"
 	"github.com/omarSemgey/The-Loader/downloadmanager"
+	"github.com/omarSemgey/The-Loader/httpengine"
 )
 
 func handleFileConflicts(t *testing.T, manager *downloadmanager.Manager) {
@@ -22,7 +22,7 @@ func handleFileConflicts(t *testing.T, manager *downloadmanager.Manager) {
 			select {
 			case request := <-manager.FileConflicts():
 				select {
-				case request.Response <- downloader.FileConflictKeepBoth:
+				case request.Response <- httpengine.FileConflictKeepBoth:
 				case <-done:
 					return
 				}
