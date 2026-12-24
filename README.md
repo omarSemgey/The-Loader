@@ -21,7 +21,7 @@ Built with Go and GTK4.
 - **Persistent downloads:** Torrent metadata and progress survive application restarts.
 - **Download-only mode:** No uploading or seeding.
 
-### Browser Integration
+### Browser Integration (Linux only)
 - **Firefox support:** Automatically hand browser downloads over to The Loader.
 - **Authenticated downloads:** Preserve cookies and request headers for downloads requiring authentication.
 - **Automatic fallback:** If The Loader cannot handle a download, the browser continues downloading it.
@@ -45,6 +45,8 @@ Built with Go and GTK4.
 - `xdg-utils` (for opening files and folders)
 - A Secret Service provider such as GNOME Keyring, KeePassXC, or KWallet. This is only needed for downloads that carry cookies or authorization headers.
 - To build from source: Go 1.26 or newer, GTK4 development files, `pkg-config`, and `gobject-introspection`
+
+On macOS you only need Homebrew, which installs the other dependencies.
 
 ## Installation
 
