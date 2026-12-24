@@ -105,7 +105,7 @@ func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
 	}
 
 	glib.SetApplicationName("The Loader")
-	app := gtk.NewApplication("com.theloader.app", gio.ApplicationFlagsNone)
+	app := gtk.NewApplication("com.theloader.app", gio.ApplicationHandlesOpen)
 
 	var win *mainWindow
 
@@ -135,6 +135,29 @@ func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
 			})
 		}
 	}()
+
+	app.ConnectOpen(func(files []gio.Filer, _ string) {
+		app.Activate()
+		var paths []string
+		for _, file := range files {
+			paths = append(paths, file.Path())
+		}
+		win.addTorrentFiles(paths)
+	})
+
+	installURLHandler(func(url string) {
+		onUI(func() {
+			if win == nil {
+				return
+			}
+			win.window.Present()
+			runAsync(func() error { _, err := h.add(url); return err }, func(err error) {
+				if err != nil {
+					win.status.failed("Could not add link", err)
+				}
+			})
+		})
+	})
 
 	app.Run([]string{os.Args[0]})
 
