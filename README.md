@@ -2,7 +2,7 @@
 
 ![The Loader screenshot](screenshot.png)
 
-A desktop download manager for Linux. It downloads files over several connections at once, has a built-in torrent client, takes over downloads from your browser, and picks up where it left off after a restart, a crash, or a dropped connection.
+A desktop download manager for Linux & macOS. It downloads files over several connections at once, has a built-in torrent client, takes over downloads from your browser, and picks up where it left off after a restart, a crash, or a dropped connection.
 
 Built with Go and GTK4.
 
@@ -122,6 +122,29 @@ the-loader
 ```
 
 The package includes the desktop entry, icon, Firefox extension, and native messaging host. Pacman automatically handles the required runtime dependencies.
+
+### macOS
+
+Install [Homebrew](https://brew.sh), then run:
+
+```bash
+brew tap omarSemgey/the-loader https://github.com/omarSemgey/The-Loader
+brew install --HEAD omarSemgey/the-loader/the-loader
+cp -R "$(brew --prefix the-loader)/The Loader.app" /Applications/
+```
+
+The first install builds from source, so it can take a while.
+
+To update:
+
+```bash
+brew update
+brew upgrade --fetch-HEAD the-loader
+rm -rf "/Applications/The Loader.app"
+cp -R "$(brew --prefix the-loader)/The Loader.app" /Applications/
+```
+
+The macOS version has no browser extension, cookie-based downloads or menu bar icon. Closing the window minimizes it; press Cmd+Q to quit.
 
 ### From source
 
