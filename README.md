@@ -2,7 +2,7 @@
 
 ![The Loader screenshot](screenshot.png)
 
-A desktop download manager for Linux & macOS. It downloads files over several connections at once, has a built-in torrent client, takes over downloads from your browser, and picks up where it left off after a restart, a crash, or a dropped connection.
+A desktop download manager for Linux and macOS. It downloads files over multiple connections, includes a built-in torrent client, intercepts browser downloads, and resumes interrupted downloads after restarts, crashes, or network interruptions.
 
 Built with Go and GTK4.
 
@@ -21,8 +21,8 @@ Built with Go and GTK4.
 - **Persistent downloads:** Torrent metadata and progress survive application restarts.
 - **Download-only mode:** No uploading or seeding.
 
-### Browser Integration (Linux only)
-- **Firefox support:** Automatically hand browser downloads over to The Loader.
+### Browser Integration
+- **Firefox, Chrome, and Chromium support:** Automatically hand browser downloads over to The Loader.
 - **Authenticated downloads:** Preserve cookies and request headers for downloads requiring authentication.
 - **Automatic fallback:** If The Loader cannot handle a download, the browser continues downloading it.
 
@@ -40,33 +40,41 @@ Built with Go and GTK4.
 
 ## Requirements
 
-- Linux
+### Linux
 - GTK4
-- `xdg-utils` (for opening files and folders)
-- A Secret Service provider such as GNOME Keyring, KeePassXC, or KWallet. This is only needed for downloads that carry cookies or authorization headers.
-- To build from source: Go 1.26 or newer, GTK4 development files, `pkg-config`, and `gobject-introspection`
+- `xdg-utils` for opening files and folders
+- A Secret Service provider such as GNOME Keyring, KeePassXC, or KWallet. Only required for downloads that use cookies or authorization headers.
 
-On macOS you only need Homebrew, which installs the other dependencies.
+### macOS
+- macOS 13 or later.
+
+### Building from source
+- Go 1.26 or newer
+- GTK4 development files
+- `pkg-config`
+- `gobject-introspection`
+
+On macOS, Homebrew can install the required build dependencies.
 
 ## Installation
 
 ### Nix
 
-The repository includes a Nix flake, allowing you to install The Loader directly, build it locally, or add it to your NixOS configuration.
+The repository includes a Nix flake for installing The Loader, building it locally, or integrating it into a NixOS configuration.
 
 **Install directly using Nix:**
 
 ```sh
-nix profile install github:omarsemgey/The-Loader
+nix profile install github:omarSemgey/The-Loader
 ```
 
-Launch The Loader:
+Launch:
 
 ```sh
 the-loader
 ```
 
-Update to the latest version:
+Update:
 
 ```sh
 nix profile upgrade the-loader
@@ -83,13 +91,13 @@ nix build
 
 **Install through your NixOS configuration:**
 
-Add The Loader as a flake input in your system's `flake.nix`:
+Add The Loader as a flake input:
 
 ```nix
-inputs.the-loader.url = "github:omarsemgey/The-Loader";
+inputs.the-loader.url = "github:omarSemgey/The-Loader";
 ```
 
-Then add it to your system packages:
+Add the package to your system packages:
 
 ```nix
 environment.systemPackages = [
@@ -97,69 +105,125 @@ environment.systemPackages = [
 ];
 ```
 
-Rebuild your system to install it:
+Import the NixOS module to register the browser native messaging hosts:
+
+```nix
+imports = [
+  inputs.the-loader.nixosModules.default
+];
+```
+
+Rebuild:
 
 ```sh
 sudo nixos-rebuild switch --flake /etc/nixos
 ```
 
-The package includes the desktop entry, application icon, browser extension, and Firefox native messaging host.
+The package provides the application, desktop entry, icon, and native messaging host. Browser extensions must be installed separately.
 
 ### Arch Linux
 
 Prebuilt Arch Linux packages are available on [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest).
+
+**Installation:**
 
 1. Download the `.pkg.tar.zst` package from the latest release.
 2. Open a terminal in the directory containing the downloaded package.
 3. Install it using Pacman:
 
 ```sh
-sudo pacman -U ./the-loader-git-*.pkg.tar.zst
+sudo pacman -U ./the-loader-*.pkg.tar.zst
 ```
 
-Launch The Loader from your app launcher  or run:
+Launch The Loader from your application launcher or run:
 
 ```sh
 the-loader
 ```
 
-The package includes the desktop entry, icon, Firefox extension, and native messaging host. Pacman automatically handles the required runtime dependencies.
+**Updating:**
+
+Download the latest package and install it using the same command:
+
+```sh
+sudo pacman -U ./the-loader-*.pkg.tar.zst
+```
+
+Pacman automatically upgrades the existing installation while preserving application data and configuration.
+
+The package installs the desktop entry, icon, and native messaging host. Runtime dependencies are handled by Pacman.
 
 ### macOS
 
-Install [Homebrew](https://brew.sh), then run:
+Download the appropriate DMG from [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest):
 
-```bash
-brew tap omarSemgey/the-loader https://github.com/omarSemgey/The-Loader
-brew install --HEAD omarSemgey/the-loader/the-loader
-cp -R "$(brew --prefix the-loader)/The Loader.app" /Applications/
+- **Apple Silicon (M1/M2/M3/M4):** [The-Loader-macos-arm64.dmg](https://github.com/omarSemgey/The-Loader/releases/latest/download/The-Loader-macos-arm64.dmg)
+- **Intel:** [The-Loader-macos-x86_64.dmg](https://github.com/omarSemgey/The-Loader/releases/latest/download/The-Loader-macos-x86_64.dmg)
+
+Open the downloaded DMG and drag **The Loader.app** into **Applications**.
+
+The DMG includes the GTK runtime, so no Homebrew installation or manual compilation is required.
+
+**Updating:**
+
+Download the latest DMG for your architecture, open it, and drag the new application into Applications, replacing the existing version.
+
+**Notes:**
+- Requires macOS 13 or later.
+- The application is not Developer ID signed or notarized. On first launch, you may need to Control-click the application, select Open, and confirm.
+
+### Homebrew
+
+The Homebrew formula is available in the repository.
+
+```sh
+brew install ./packaging/Formula/the-loader.rb
 ```
 
-The first install builds from source, so it can take a while.
-
-To update:
-
-```bash
-brew update
-brew upgrade --fetch-HEAD the-loader
-rm -rf "/Applications/The Loader.app"
-cp -R "$(brew --prefix the-loader)/The Loader.app" /Applications/
-```
-
-The macOS version has no browser extension, cookie-based downloads or menu bar icon. Closing the window minimizes it; press Cmd+Q to quit.
+Homebrew installs the required dependencies and builds The Loader locally.
 
 ### From source
 
 ```sh
+git clone https://github.com/omarSemgey/The-Loader
+cd The-Loader
+
 go build -o the-loader .
 go build -o the-loader-native-host ./browser/native
 ```
 
-## Browser setup
+## Browser Setup
 
-1. Install the extension from `share/the-loader/the-loader.xpi`.
-2. Make sure the native messaging host is registered. The packages install `the_loader.json` for you. For a manual install, place a manifest named `the_loader` where your browser looks for native messaging hosts, pointing at the `the-loader-native-host` binary and allowing the extension ID `the-loader@example.local`.
-3. Keep The Loader running (the tray is fine). Downloads you start in the browser are now sent to it.
+Browser extensions are distributed separately through [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest). Install the appropriate extension for your browser.
+
+### Firefox
+
+1. Download `the-loader-firefox.xpi` from the latest release.
+2. Open `about:addons` in Firefox.
+3. Open the extensions menu and select **Install Add-on From File**.
+4. Select the downloaded XPI.
+
+### Chrome and Chromium
+
+1. Download `the-loader-chrome.zip` from the latest release.
+2. Extract the ZIP to a permanent directory. Do not delete or move this directory afterward.
+3. Open `chrome://extensions` or `chrome://extensions` in Chromium.
+4. Enable **Developer mode**.
+5. Select **Load unpacked** and choose the extracted extension directory.
+
+### Native Messaging Host
+
+The native messaging host allows the browser extension to communicate with The Loader.
+
+Platform packages register the native messaging host automatically:
+
+- **NixOS:** Import the provided NixOS module.
+- **Arch Linux:** Installed by the package.
+- **macOS:** Registered when The Loader starts.
+
+For manual installations, register a native messaging manifest pointing to the `the-loader-native-host` executable. The manifest must allow the corresponding browser extension ID.
+
+Once the extension and native host are installed, keep The Loader running (the system tray is fine). Browser downloads will be handed over automatically.
 
 ## Usage
 
@@ -171,7 +235,9 @@ the-loader [--minimized] [magnet-link]
 
 ## Theming
 
-The Loader reads `~/.config/gtk-4.0/colors.css`, the file Matugen generates, and reloads it whenever it changes. If the file is missing, a built-in monochrome palette is used instead.
+The Loader reads `~/.config/gtk-4.0/colors.css`, the file Matugen generates, and reloads it whenever it changes.
+
+If the file is missing, a built-in monochrome palette is used instead.
 
 A Matugen template is provided in `extras/matugen-template`. Configure Matugen to generate the file at `~/.config/gtk-4.0/colors.css` using this template.
 

@@ -1,4 +1,3 @@
-
 {
   description = "The Loader";
 
@@ -13,6 +12,8 @@
       unstable = import nixpkgs-unstable {
         inherit system;
       };
+
+      chromeExtensionId = "lomogcnbihpppmmcgcnadefjhjojkekk";
 
       the-loader = unstable.buildGoModule {
         pname = "the-loader";
@@ -49,6 +50,8 @@
           mkdir -p $out/share/icons/hicolor/512x512/apps
           mkdir -p $out/share/the-loader
           mkdir -p $out/lib/mozilla/native-messaging-hosts
+          mkdir -p $out/etc/opt/chrome/native-messaging-hosts
+          mkdir -p $out/etc/chromium/native-messaging-hosts
 
           install -m755 the-loader $out/bin/the-loader
           install -m755 the-loader-native-host $out/bin/the-loader-native-host
@@ -59,12 +62,7 @@
           install -m644 ${./gui/assets/tray-icon.png} \
             $out/share/the-loader/tray-icon.png
 
-          install -m644 ${./browser/extension/the-loader.xpi} \
-            $out/share/the-loader/the-loader.xpi
-
-          install -m644 ${./browser/extension/manifest.json} \
-            $out/share/the-loader/manifest.json
-
+          # Firefox native messaging host.
           cat > $out/lib/mozilla/native-messaging-hosts/the_loader.json <<EOF
           {
             "name": "the_loader",
@@ -73,6 +71,32 @@
             "type": "stdio",
             "allowed_extensions": [
               "the-loader@example.local"
+            ]
+          }
+          EOF
+
+          # Google Chrome native messaging host.
+          cat > $out/etc/opt/chrome/native-messaging-hosts/the_loader.json <<EOF
+          {
+            "name": "the_loader",
+            "description": "The-Loader native messaging host",
+            "path": "$out/bin/the-loader-native-host",
+            "type": "stdio",
+            "allowed_origins": [
+              "chrome-extension://${chromeExtensionId}/"
+            ]
+          }
+          EOF
+
+          # Chromium native messaging host.
+          cat > $out/etc/chromium/native-messaging-hosts/the_loader.json <<EOF
+          {
+            "name": "the_loader",
+            "description": "The-Loader native messaging host",
+            "path": "$out/bin/the-loader-native-host",
+            "type": "stdio",
+            "allowed_origins": [
+              "chrome-extension://${chromeExtensionId}/"
             ]
           }
           EOF
@@ -108,6 +132,20 @@
         the-loader = the-loader;
       };
 
+      # Import this module in a NixOS configuration to register the native
+      # messaging host with Firefox, Google Chrome, and Chromium.
+      nixosModules.default = { ... }: {
+        programs.firefox.nativeMessagingHosts.packages = [ the-loader ];
+
+        environment.etc = {
+          "opt/chrome/native-messaging-hosts/the_loader.json".source =
+            "${the-loader}/etc/opt/chrome/native-messaging-hosts/the_loader.json";
+
+          "chromium/native-messaging-hosts/the_loader.json".source =
+            "${the-loader}/etc/chromium/native-messaging-hosts/the_loader.json";
+        };
+      };
+
       devShells.${system}.default = unstable.mkShell {
         packages = with unstable; [
           go
@@ -116,14 +154,12 @@
           wayland
           wayland-protocols
           libxkbcommon
-
           libx11
           libxcursor
           libxi
           libxinerama
           libxrandr
           libxxf86vm
-
           gtk4
           gobject-introspection
         ];

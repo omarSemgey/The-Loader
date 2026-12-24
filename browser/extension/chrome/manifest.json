@@ -1,0 +1,21 @@
+{
+    "manifest_version": 3,
+    "name": "The-Loader",
+    "version": "1.0.0",
+    "description": "Send browser downloads to The-Loader",
+    "minimum_chrome_version": "152",
+    "permissions": [
+        "downloads",
+        "nativeMessaging",
+        "cookies",
+        "webRequest",
+        "storage"
+    ],
+    "host_permissions": [
+        "http://*/*",
+        "https://*/*"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    }
+}

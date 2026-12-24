@@ -1,5 +1,4 @@
-
-# Maintainer: Omar Semgey omar.semgey@gmail.com
+# Maintainer: Omar Semgey <omar.semgey@gmail.com>
 
 pkgname=the-loader
 pkgver=r0.0000000
@@ -12,16 +11,15 @@ license=('MIT')
 depends=('gtk4' 'xdg-utils')
 makedepends=('git' 'go' 'pkgconf' 'gobject-introspection')
 optdepends=('gnome-keyring: stores cookies/auth headers of downloads (any Secret Service provider works)')
-provides=('the-loader')
-conflicts=('the-loader')
 source=("$pkgname::git+$url.git${_commit:+#commit=$_commit}")
 sha256sums=('SKIP')
+
+_chrome_extension_id='lomogcnbihpppmmcgcnadefjhjojkekk'
 
 pkgver() {
     cd "$pkgname"
 
     local version
-
     if version="$(git describe --tags --exact-match 2>/dev/null)"; then
         printf '%s\n' "${version#v}"
     else
@@ -46,19 +44,20 @@ build() {
     export CGO_LDFLAGS="${LDFLAGS}"
     export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
 
+    mkdir -p build
     go build -o build/the-loader .
-    go build -o build/the-loader-native-host ./browser/native
+    CGO_ENABLED=0 go build -trimpath -o build/the-loader-native-host ./browser/native
 }
 
 package() {
     cd "$pkgname"
 
-    install -Dm755 build/the-loader build/the-loader-native-host -t "$pkgdir/usr/bin/"
-
+    install -Dm755 build/the-loader "$pkgdir/usr/bin/the-loader"
+    install -Dm755 build/the-loader-native-host "$pkgdir/usr/bin/the-loader-native-host"
     install -Dm644 app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/the-loader.png"
-    install -Dm644 browser/extension/the-loader.xpi browser/extension/manifest.json -t "$pkgdir/usr/share/the-loader/"
 
-    install -Dm644 /dev/stdin "$pkgdir/usr/lib/mozilla/native-messaging-hosts/the_loader.json" <<EOF
+    # Firefox native messaging host registration.
+    install -Dm644 /dev/stdin "$pkgdir/usr/lib/mozilla/native-messaging-hosts/the_loader.json" <<'JSON'
 {
   "name": "the_loader",
   "description": "The-Loader native messaging host",
@@ -66,9 +65,31 @@ package() {
   "type": "stdio",
   "allowed_extensions": ["the-loader@example.local"]
 }
-EOF
+JSON
 
-    install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/the-loader.desktop" <<EOF
+    # Google Chrome native messaging host registration.
+    install -Dm644 /dev/stdin "$pkgdir/etc/opt/chrome/native-messaging-hosts/the_loader.json" <<JSON
+{
+  "name": "the_loader",
+  "description": "The-Loader native messaging host",
+  "path": "/usr/bin/the-loader-native-host",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://${_chrome_extension_id}/"]
+}
+JSON
+
+    # Chromium native messaging host registration.
+    install -Dm644 /dev/stdin "$pkgdir/etc/chromium/native-messaging-hosts/the_loader.json" <<JSON
+{
+  "name": "the_loader",
+  "description": "The-Loader native messaging host",
+  "path": "/usr/bin/the-loader-native-host",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://${_chrome_extension_id}/"]
+}
+JSON
+
+    install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/the-loader.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=The Loader
@@ -79,5 +100,5 @@ Terminal=false
 Categories=Network;FileTransfer;
 StartupNotify=true
 MimeType=x-scheme-handler/magnet;application/x-bittorrent;
-EOF
+DESKTOP
 }
