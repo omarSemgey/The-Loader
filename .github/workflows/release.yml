@@ -15,10 +15,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+
       - name: Install Makepp
         run: |
           sudo apt-get update
-          sudo apt-get install -y makepp
+          sudo apt-get install -y perl wget
+          wget -O /tmp/makepp.deb \
+            "https://sourceforge.net/projects/makepp/files/2.1/makepp-2.0.99.2.deb/download"
+          echo "2d17d92bc3b8c6df58381d8c329ad05c551365931e9292feba0090d02ab07528  /tmp/makepp.deb" | sha256sum --check
+          sudo dpkg -i /tmp/makepp.deb
+          makepp --version
 
       - name: Build Arch package
         run: makepp COMMIT="${GITHUB_SHA}" build-arch
@@ -55,12 +61,16 @@ jobs:
           brew update
           brew install gtk4 gobject-introspection pkgconf dylibbundler
 
+
       - name: Install Makepp
         run: |
-          if ! command -v makepp >/dev/null 2>&1; then
-            echo "::error::Makepp is not installed. Install it using a verified source."
-            exit 1
-          fi
+          sudo apt-get update
+          sudo apt-get install -y perl wget
+          wget -O /tmp/makepp.deb \
+            "https://sourceforge.net/projects/makepp/files/2.1/makepp-2.0.99.2.deb/download"
+          echo "2d17d92bc3b8c6df58381d8c329ad05c551365931e9292feba0090d02ab07528  /tmp/makepp.deb" | sha256sum --check
+          sudo dpkg -i /tmp/makepp.deb
+          makepp --version
 
       - name: Build standalone macOS app and DMG
         run: makepp APP_ARCH=arm64 BUILD_NUMBER="${GITHUB_RUN_NUMBER}" build-macos
@@ -81,7 +91,12 @@ jobs:
       - name: Install Makepp
         run: |
           sudo apt-get update
-          sudo apt-get install -y makepp
+          sudo apt-get install -y perl wget
+          wget -O /tmp/makepp.deb \
+            "https://sourceforge.net/projects/makepp/files/2.1/makepp-2.0.99.2.deb/download"
+          echo "2d17d92bc3b8c6df58381d8c329ad05c551365931e9292feba0090d02ab07528  /tmp/makepp.deb" | sha256sum --check
+          sudo dpkg -i /tmp/makepp.deb
+          makepp --version
 
       - name: Build browser extensions
         run: makepp build-extensions
