@@ -1,22 +1,22 @@
 {
-    "manifest_version": 3,
-    "key": "MIIBCgKCAQEA37wRfPEKYfBqoiHh1qZrrupTSunNnBbkvsFcR6BLrbQvZEIEwtPcVvneJCuEvfI+YxXrA6+a4aaBJgla+vHJhmQrtbJyprrdghUM4cPTvC4X/1tEZXyJyJyk5cf+YCZfddO3uo8XXsOwPnoVfM893k7rq0nsfMZTAoPgz3N2AuvfITink4zhN+gv6YSNlquyO6R7idMzwiYOxViivT+xxRLbfitnHnNm4rIaL32Z/VbRxzDSQcMcI0p4zTEZVw1ohHcvtFe5ZHA4BTFx6JVlz94cILifbtpiFpVbCETT4ltetQTvXG1TXaQIDAQAB",
-    "name": "The-Loader",
-    "version": "1.0.0",
-    "description": "Send browser downloads to The-Loader",
-    "minimum_chrome_version": "152",
-    "permissions": [
-        "downloads",
-        "nativeMessaging",
-        "cookies",
-        "webRequest",
-        "storage"
-    ],
-    "host_permissions": [
-        "http://*/*",
-        "https://*/*"
-    ],
-    "background": {
-        "service_worker": "background.js"
-    }
+  "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA37wRfPEKYfBqoiHh1qZrrupTSunNnBbkvsFcR6BLrbQvZEIEwtPcVvneJCuEvfI+yXrA6+a4aaBJgla+vHJhmQrtbJyprrdghUM4cPTvC4X/1tEZXyJyJyk5cf+YCZfddO3uo8XXsOwPnoVfM893k7rq0nsfMZTAoPgz3N2AuvfITink4zhN+gv6YSNlquyO6R7idMzwiYOxViivT+xxRLbfitnHnNm4rIaL32Z/VbRxzDSQcMcI0p4zTEZVw1ohHcvtFe5ZHA4BTFx7qcqof/1JlyFZ333T/ks8ucILlcBhXFT6JVlz94cILifbtpiFpVbCETT4ltetQTvXG1TXaQIDAQAB",
+  "name": "The-Loader",
+  "version": "1.0.0",
+  "description": "Send browser downloads to The-Loader",
+  "minimum_chrome_version": "152",
+  "permissions": [
+    "downloads",
+    "nativeMessaging",
+    "cookies",
+    "webRequest",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }
