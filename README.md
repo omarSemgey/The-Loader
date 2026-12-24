@@ -157,8 +157,7 @@ The package installs the desktop entry, icon, and native messaging host. Runtime
 
 Download the appropriate DMG from [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest):
 
-- **Apple Silicon (M1/M2/M3/M4):** [The-Loader-macos-arm64.dmg](https://github.com/omarSemgey/The-Loader/releases/latest/download/The-Loader-macos-arm64.dmg)
-- **Intel:** [The-Loader-macos-x86_64.dmg](https://github.com/omarSemgey/The-Loader/releases/latest/download/The-Loader-macos-x86_64.dmg)
+**Installation:**
 
 Open the downloaded DMG and drag **The Loader.app** into **Applications**.
 

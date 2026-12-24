@@ -7,22 +7,20 @@ cd "$ROOT"
 
 APP_ARCH="${APP_ARCH:-$(uname -m)}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
+
 case "$APP_ARCH" in
   arm64|aarch64)
     APP_ARCH=arm64
     EXPECTED_GOARCH=arm64
     ;;
-  x86_64|amd64)
-    APP_ARCH=x86_64
-    EXPECTED_GOARCH=amd64
-    ;;
   *)
-    echo "Unsupported APP_ARCH: $APP_ARCH" >&2
+    echo "Unsupported APP_ARCH: $APP_ARCH. Only Apple Silicon (arm64) is supported." >&2
     exit 1
     ;;
 esac
 
 ACTUAL_GOARCH="$(go env GOARCH)"
+
 if [[ "$ACTUAL_GOARCH" != "$EXPECTED_GOARCH" ]]; then
   echo "Go architecture mismatch: expected $EXPECTED_GOARCH, got $ACTUAL_GOARCH" >&2
   exit 1

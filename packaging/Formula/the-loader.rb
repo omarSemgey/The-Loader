@@ -6,6 +6,7 @@ class TheLoader < Formula
   head "https://github.com/omarSemgey/The-Loader.git", branch: "main"
   license "MIT"
 
+  depends_on arch: :arm64
   depends_on "go" => :build
   depends_on "pkgconf" => :build
   depends_on "gtk4"
