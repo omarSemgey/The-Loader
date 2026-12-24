@@ -259,7 +259,7 @@ func (w *mainWindow) promptTorrentFiles(torrentID int64) {
 	showTorrentFilesDialog(w.window, torrentID, true, w.h, w.status)
 }
 
-func showTorrentFilesDialog(parent *gtk.ApplicationWindow, torrentID int64, startAfterApply bool, h *handlers, status *statusBar) {
+func showTorrentFilesDialog(parent *gtk.ApplicationWindow, torrentID int64, startAfterApply bool, h *Dependencies, status *statusBar) {
 	dialog, content := newDialogWindow(parent, "Select files", 800)
 	dialog.SetDefaultSize(800, 750)
 	dialogStatus := newStatusBar()
@@ -324,7 +324,7 @@ func showTorrentFilesDialog(parent *gtk.ApplicationWindow, torrentID int64, star
 
 		runAsync(func() error {
 			var err error
-			folderName, files, err = h.getTorrentFiles(torrentID)
+			folderName, files, err = h.GetTorrentFiles(torrentID)
 
 			return err
 		}, func(err error) {
@@ -357,7 +357,7 @@ func showTorrentFilesDialog(parent *gtk.ApplicationWindow, torrentID int64, star
 		cancelButton.SetSensitive(false)
 		dialogStatus.info("Applying selection...")
 
-		runAsync(func() error { return h.setTorrentFiles(torrentID, indexes, startAfterApply) }, func(err error) {
+		runAsync(func() error { return h.SetTorrentFiles(torrentID, indexes, startAfterApply) }, func(err error) {
 			cancelButton.SetSensitive(true)
 
 			if err != nil {

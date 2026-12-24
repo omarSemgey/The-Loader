@@ -26,7 +26,7 @@ type mainWindow struct {
 	app      *gtk.Application
 	window   *gtk.ApplicationWindow
 	trayItem *tray.Item
-	h        *handlers
+	h        *Dependencies
 
 	title          *gtk.Label
 	backButton     *gtk.Button
@@ -51,7 +51,7 @@ type mainWindow struct {
 func newMainWindow(
 	ctx context.Context,
 	app *gtk.Application,
-	h *handlers,
+	h *Dependencies,
 	trayIcon image.Image,
 	events <-chan downloadmanager.DownloadEvent,
 	conflicts <-chan downloadmanager.FileConflictRequest,
@@ -138,7 +138,7 @@ func (w *mainWindow) buildHeader() *gtk.HeaderBar {
 }
 
 func (w *mainWindow) speedProfiles() []SpeedProfile {
-	config := w.h.getConfig()
+	config := w.h.GetConfig()
 	profiles := make([]SpeedProfile, 0, len(config.SpeedProfiles))
 
 	for _, profile := range config.SpeedProfiles {
@@ -215,7 +215,7 @@ func (w *mainWindow) selectSpeedProfile(id int64) {
 	w.profileButton.SetSensitive(false)
 
 	runAsync(func() error {
-		return w.h.selectSpeedProfile(id)
+		return w.h.SelectSpeedProfile(id)
 	}, func(err error) {
 		w.profileButton.SetSensitive(true)
 
@@ -338,7 +338,7 @@ func (w *mainWindow) addDownload() {
 	w.status.info("Adding download...")
 
 	runAsync(func() error {
-		_, err := w.h.add(url)
+		_, err := w.h.AddDownload(url)
 		return err
 	}, func(err error) {
 		w.setInputEnabled(true)
@@ -383,7 +383,7 @@ func (w *mainWindow) refresh() {
 	}
 
 	go func() {
-		downloads, err := w.h.getDownloads()
+		downloads, err := w.h.GetDownloads()
 
 		onUI(func() {
 			defer w.refreshing.Store(false)

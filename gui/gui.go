@@ -29,26 +29,6 @@ type SpeedProfile struct {
 	Selected         bool
 }
 
-type handlers struct {
-	add                func(string) (int64, error)
-	addTorrentFile     func(io.Reader) (int64, error)
-	toggle             func(downloadmanager.DownloadRef) error
-	remove             func(downloadmanager.DownloadRef) error
-	deleteFile         func(downloadmanager.DownloadRef) error
-	retry              func(downloadmanager.DownloadRef) error
-	updateURL          func(int64, string) error
-	openFile           func(downloadmanager.DownloadRef) error
-	openDirectory      func(downloadmanager.DownloadRef) error
-	getDownloads       func() ([]DownloadInfo, error)
-	selectSpeedProfile func(int64) error
-	getConfig          func() configmanager.Config
-	updateConfigValue  func(string, string) error
-	createSpeedProfile func(string, int64) error
-	deleteSpeedProfile func(int64) error
-	getTorrentFiles    func(int64) (string, []downloadmanager.TorrentFile, error)
-	setTorrentFiles    func(int64, []int, bool) error
-	getTorrentMagnet   func(int64) (string, error)
-}
 
 type Dependencies struct {
 	AddDownload       func(string) (int64, error)
@@ -78,26 +58,8 @@ type Dependencies struct {
 }
 
 func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
-	h := &handlers{
-		add:                dependencies.AddDownload,
-		addTorrentFile:     dependencies.AddTorrentFile,
-		toggle:             dependencies.ToggleItem,
-		remove:             dependencies.RemoveItem,
-		deleteFile:         dependencies.DeleteItemFiles,
-		retry:              dependencies.RetryItem,
-		updateURL:          dependencies.UpdateDownloadURL,
-		openFile:           dependencies.OpenItem,
-		openDirectory:      dependencies.OpenItemDirectory,
-		getDownloads:       dependencies.GetDownloads,
-		selectSpeedProfile: dependencies.SelectSpeedProfile,
-		getConfig:          dependencies.GetConfig,
-		updateConfigValue:  dependencies.UpdateConfigValue,
-		createSpeedProfile: dependencies.CreateSpeedProfile,
-		deleteSpeedProfile: dependencies.DeleteSpeedProfile,
-		getTorrentFiles:    dependencies.GetTorrentFiles,
-		setTorrentFiles:    dependencies.SetTorrentFiles,
-		getTorrentMagnet:   dependencies.GetTorrentMagnet,
-	}
+	h := &dependencies
+
 
 	trayIcon, _, err := image.Decode(bytes.NewReader(trayIconPNG))
 	if err != nil {
@@ -151,7 +113,7 @@ func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
 				return
 			}
 			win.window.Present()
-			runAsync(func() error { _, err := h.add(url); return err }, func(err error) {
+			runAsync(func() error { _, err := h.AddDownload(url); return err }, func(err error) {
 				if err != nil {
 					win.status.failed("Could not add link", err)
 				}

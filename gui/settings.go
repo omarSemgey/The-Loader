@@ -36,8 +36,8 @@ const (
 	kibibytesToBytes      = 1024.0
 )
 
-func newSettingsPage(h *handlers, status *statusBar) *gtk.Box {
-	config := h.getConfig()
+func newSettingsPage(h *Dependencies, status *statusBar) *gtk.Box {
+	config := h.GetConfig()
 
 	page := gtk.NewBox(gtk.OrientationVertical, 20)
 	page.Append(newSpeedProfilesSection(h, status, config.SpeedProfiles))
@@ -284,7 +284,7 @@ func newGroup() *gtk.Box {
 	return group
 }
 
-func newSettingRow(spec settingSpec, h *handlers, status *statusBar) *gtk.Box {
+func newSettingRow(spec settingSpec, h *Dependencies, status *statusBar) *gtk.Box {
 	title := gtk.NewLabel(spec.title)
 	title.SetXAlign(0)
 	title.AddCSSClass("setting-name")
@@ -333,7 +333,7 @@ func newSettingRow(spec settingSpec, h *handlers, status *statusBar) *gtk.Box {
 		status.info("Saving " + spec.title + "...")
 
 		runAsync(func() error {
-			return h.updateConfigValue(spec.key, backendValue)
+			return h.UpdateConfigValue(spec.key, backendValue)
 		}, func(err error) {
 			apply.SetSensitive(true)
 
@@ -358,7 +358,7 @@ func newSettingRow(spec settingSpec, h *handlers, status *statusBar) *gtk.Box {
 	return row
 }
 
-func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configmanager.SpeedProfile) *gtk.Box {
+func newSpeedProfilesSection(h *Dependencies, status *statusBar, profiles []configmanager.SpeedProfile) *gtk.Box {
 	section := newSection("Speed profiles")
 
 	nameEntry := gtk.NewEntry()
@@ -399,7 +399,7 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 		status.info("Deleting speed profile...")
 
 		runAsync(func() error {
-			return h.deleteSpeedProfile(id)
+			return h.DeleteSpeedProfile(id)
 		}, func(err error) {
 			button.SetSensitive(true)
 
@@ -408,7 +408,7 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 				return
 			}
 
-			refresh(h.getConfig().SpeedProfiles)
+			refresh(h.GetConfig().SpeedProfiles)
 			status.info("Speed profile deleted")
 		})
 	}
@@ -454,7 +454,7 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 		status.info("Creating speed profile...")
 
 		runAsync(func() error {
-			return h.createSpeedProfile(name, maxSpeedBytes)
+			return h.CreateSpeedProfile(name, maxSpeedBytes)
 		}, func(err error) {
 			createButton.SetSensitive(true)
 
@@ -465,7 +465,7 @@ func newSpeedProfilesSection(h *handlers, status *statusBar, profiles []configma
 
 			nameEntry.SetText("")
 			speedEntry.SetText("")
-			refresh(h.getConfig().SpeedProfiles)
+			refresh(h.GetConfig().SpeedProfiles)
 			status.info("Speed profile created")
 		})
 	})

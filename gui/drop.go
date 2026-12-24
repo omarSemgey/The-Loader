@@ -91,7 +91,7 @@ func (w *mainWindow) addTorrentFile(path string) error {
 	}
 	defer file.Close()
 
-	_, err = w.h.addTorrentFile(file)
+	_, err = w.h.AddTorrentFile(file)
 
 	return err
 }

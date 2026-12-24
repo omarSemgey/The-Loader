@@ -111,7 +111,7 @@ func (r *downloadRow) connectClicks() {
 			return
 		}
 
-		runAsync(func() error { return r.w.h.openFile(r.info.Ref) }, func(err error) {
+		runAsync(func() error { return r.w.h.OpenItem(r.info.Ref) }, func(err error) {
 			if err != nil {
 				r.w.status.failed("Could not open file", err)
 			}
@@ -149,10 +149,10 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 		return add(label, func() { r.runAction(work, okMessage) })
 	}
 
-	action("Retry", "Retry requested", func() error { return h.retry(ref) })
+	action("Retry", "Retry requested", func() error { return h.RetryItem(ref) })
 
 	if !isTorrent {
-		add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.updateURL, status) })
+		add("Update download URL", func() { showUpdateURLDialog(r.w.window, r.info, h.UpdateDownloadURL, status) })
 	}
 
 	if isTorrent {
@@ -161,7 +161,7 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 
 			runAsync(func() error {
 				var err error
-				magnet, err = h.getTorrentMagnet(ref.ID)
+				magnet, err = h.GetTorrentMagnet(ref.ID)
 
 				return err
 			}, func(err error) {
@@ -177,8 +177,8 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 		add("Select files", func() { showTorrentFilesDialog(r.w.window, ref.ID, false, h, status) })
 	}
 
-	action("Open downloaded file", "Opening downloaded file", func() error { return h.openFile(ref) })
-	action("Open download directory", "Opening download directory", func() error { return h.openDirectory(ref) })
+	action("Open downloaded file", "Opening downloaded file", func() error { return h.OpenItem(ref) })
+	action("Open download directory", "Opening download directory", func() error { return h.OpenItemDirectory(ref) })
 
 	menu.Append(gtk.NewSeparator(gtk.OrientationHorizontal))
 
@@ -187,8 +187,8 @@ func (r *downloadRow) buildMenu() *gtk.Popover {
 		deleteLabel = "Delete files"
 	}
 
-	action("Remove From List", "Download deleted", func() error { return h.remove(ref) })
-	action(deleteLabel, "Downloaded file and download deleted", func() error { return h.deleteFile(ref) }).AddCSSClass("destructive")
+	action("Remove From List", "Download deleted", func() error { return h.RemoveItem(ref) })
+	action(deleteLabel, "Downloaded file and download deleted", func() error { return h.DeleteItemFiles(ref) }).AddCSSClass("destructive")
 
 	return popover
 }
@@ -236,7 +236,7 @@ func (r *downloadRow) update(info DownloadInfo) {
 func (r *downloadRow) onToggle() {
 	r.toggle.SetSensitive(false)
 
-	runAsync(func() error { return r.w.h.toggle(r.info.Ref) }, func(err error) {
+	runAsync(func() error { return r.w.h.ToggleItem(r.info.Ref) }, func(err error) {
 		r.toggle.SetSensitive(true)
 
 		if err != nil {
