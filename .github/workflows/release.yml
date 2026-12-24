@@ -63,15 +63,32 @@ jobs:
 
 
       - name: Install Makepp
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y perl wget
-          wget -O /tmp/makepp.deb \
-            "https://sourceforge.net/projects/makepp/files/2.1/makepp-2.0.99.2.deb/download"
-          echo "2d17d92bc3b8c6df58381d8c329ad05c551365931e9292feba0090d02ab07528  /tmp/makepp.deb" | sha256sum --check
-          sudo dpkg -i /tmp/makepp.deb
-          makepp --version
+          set -euo pipefail
 
+          archive="$RUNNER_TEMP/makepp-2.0.99.2.tgz"
+
+          curl -fL --retry 3 \
+            "https://downloads.sourceforge.net/project/makepp/2.1/makepp-2.0.99.2.tgz" \
+            -o "$archive"
+
+          echo "9b157669aa848ba139f3f8d1867dfc5dfde7f042c721749f800b49c5a887bf14  $archive" | shasum -a 256 --check
+
+          mkdir -p "$RUNNER_TEMP/makepp-src"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/makepp-src"
+
+          makepp_bin="$(find "$RUNNER_TEMP/makepp-src" -type f -name makepp -print -quit)"
+          test -n "$makepp_bin"
+
+          makepp_dir="$(dirname "$makepp_bin")"
+          chmod +x "$makepp_bin"
+
+          echo "$makepp_dir" >> "$GITHUB_PATH"
+          export PATH="$makepp_dir:$PATH"
+
+          makepp --version
+          
       - name: Build standalone macOS app and DMG
         run: makepp APP_ARCH=arm64 BUILD_NUMBER="${GITHUB_RUN_NUMBER}" build-macos
 
