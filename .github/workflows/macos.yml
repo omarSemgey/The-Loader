@@ -1,0 +1,13 @@
+name: macOS
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: brew install gtk4 pkgconf gobject-introspection
+      - run: go build ./...
+      - run: go test ./...

@@ -13,6 +13,7 @@ import (
 
 	"github.com/omarSemgey/The-Loader/browser/bridge"
 	"github.com/omarSemgey/The-Loader/logging"
+	"github.com/omarSemgey/The-Loader/paths"
 )
 
 const maxMessageSize = 1024 * 1024
@@ -29,7 +30,7 @@ func main() {
 		return
 	}
 
-	socketDirectory := os.Getenv("XDG_RUNTIME_DIR")
+	socketDirectory := paths.RuntimeDir()
 	if socketDirectory == "" {
 		reject("find the folder of The-Loader's socket", errors.New("XDG_RUNTIME_DIR is not set"))
 		return

@@ -5,6 +5,8 @@ import (
 	"image"
 	"log/slog"
 	"os"
+	"os/exec"
+	"runtime"
 	"syscall"
 
 	"deedles.dev/tray"
@@ -15,6 +17,9 @@ import (
 )
 
 func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
+	if runtime.GOOS == "darwin" {
+		return nil
+	}
 	item, err := tray.New(
 		tray.ItemID("the-loader"),
 		tray.ItemTitle("The Loader"),
@@ -88,15 +93,25 @@ func showDownloadNotification(app *gtk.Application, event downloadmanager.Downlo
 		return
 	}
 
-	notification := gio.NewNotification(title)
-	notification.SetBody(body)
-
-	app.SendNotification(fmt.Sprintf("download-%d-%d-%d", event.Kind, event.DownloadID, event.Type), notification)
+	sendNotification(app, fmt.Sprintf("download-%d-%d-%d", event.Kind, event.DownloadID, event.Type), title, body)
 }
 
 func showFileConflictNotification(app *gtk.Application, fileName string) {
-	notification := gio.NewNotification("File already exists")
-	notification.SetBody(fileName + " already exists in your download directory.")
+    sendNotification(app, "file-conflict", "File already exists", fileName+" already exists in your download directory.")
+}
 
-	app.SendNotification("file-conflict", notification)
+func sendNotification(app *gtk.Application, id, title, body string) {
+	if runtime.GOOS == "darwin" {
+		script := "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run"
+		cmd := exec.Command("osascript", "-e", script, title, body)
+		if err := cmd.Start(); err != nil {
+			slog.Warn("Could not send notification", "error", err)
+			return
+		}
+		go cmd.Wait()
+		return
+	}
+	notification := gio.NewNotification(title)
+	notification.SetBody(body)
+	app.SendNotification(id, notification)
 }

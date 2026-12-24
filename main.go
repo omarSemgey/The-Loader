@@ -18,6 +18,7 @@ import (
 	"github.com/omarSemgey/The-Loader/httpengine"
 	"github.com/omarSemgey/The-Loader/instance"
 	"github.com/omarSemgey/The-Loader/logging"
+	"github.com/omarSemgey/The-Loader/paths"
 )
 
 func main() {
@@ -74,7 +75,7 @@ func main() {
 
 	defer func() {
 		_ = instanceListener.Close()
-		_ = os.Remove(filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "the-loader-instance.sock"))
+		_ = os.Remove(filepath.Join(paths.RuntimeDir(), "the-loader-instance.sock"))
 	}()
 
 	if request != "" {
@@ -128,7 +129,7 @@ func main() {
 }
 
 func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) error {
-	runtimeDirectory := os.Getenv("XDG_RUNTIME_DIR")
+	runtimeDirectory := paths.RuntimeDir()
 
 	if runtimeDirectory == "" {
 		slog.Error("The browser bridge is turned off because XDG_RUNTIME_DIR is not set.")

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -75,6 +76,10 @@ func newMainWindow(
 
 	w.trayItem = newTray(trayIcon, w, app.Quit)
 	w.window.ConnectCloseRequest(func() bool {
+		if runtime.GOOS == "darwin" {
+			w.window.Minimize()
+			return true
+		}
 		if w.trayItem == nil {
 			return false
 		}
@@ -119,7 +124,7 @@ func (w *mainWindow) buildHeader() *gtk.HeaderBar {
 	w.profilePopover.SetParent(w.profileButton)
 
 	header := gtk.NewHeaderBar()
-	header.SetShowTitleButtons(false)
+	header.SetShowTitleButtons(runtime.GOOS == "darwin")
 	header.SetTitleWidget(w.title)
 	header.PackStart(w.backButton)
 	header.PackStart(w.profileButton)

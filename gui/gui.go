@@ -115,6 +115,11 @@ func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
 			return
 		}
 
+		quit := gio.NewSimpleAction("quit", nil)
+		quit.ConnectActivate(func(_ *glib.Variant) { app.Quit() })
+		app.AddAction(quit)
+		app.SetAccelsForAction("app.quit", []string{"<Meta>q"})
+
 		win = newMainWindow(ctx, app, h, trayIcon, dependencies.DownloadEvents, dependencies.FileConflicts, startMinimized)
 	})
 

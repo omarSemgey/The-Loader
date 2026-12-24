@@ -11,12 +11,14 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/omarSemgey/The-Loader/paths"
 )
 
 var ErrAlreadyRunning = errors.New("another instance is already running")
 
 func Acquire() (*os.File, error) {
-	runtimeDirectory := os.Getenv("XDG_RUNTIME_DIR")
+	runtimeDirectory := paths.RuntimeDir()
 
 	if runtimeDirectory == "" {
 		return nil, fmt.Errorf("XDG_RUNTIME_DIR is not set")
@@ -44,7 +46,7 @@ func Acquire() (*os.File, error) {
 }
 
 func socketPath() (string, error) {
-	runtimeDirectory := os.Getenv("XDG_RUNTIME_DIR")
+	runtimeDirectory := paths.RuntimeDir()
 
 	if runtimeDirectory == "" {
 		return "", fmt.Errorf("XDG_RUNTIME_DIR is not set")

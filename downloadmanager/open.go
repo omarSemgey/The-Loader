@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 
 	"github.com/omarSemgey/The-Loader/database"
 )
@@ -102,7 +103,12 @@ func (m *Manager) openTorrentDirectory() error {
 }
 
 func openWithXDG(path string) error {
-	cmd := exec.Command("xdg-open", path)
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+
+	cmd := exec.Command(opener, path)
 
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("could not open %q: %w", path, err)
