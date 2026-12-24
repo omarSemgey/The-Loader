@@ -13,7 +13,7 @@ if [[ -z "$COMMIT" ]]; then
 fi
 
 docker run --rm \
-    -e "_commit=${COMMIT}" 
+    -e "_commit=${COMMIT}"  \
     -v "${WORKSPACE}:/workspace" \
     archlinux:latest \
     bash -euo pipefail -c '
