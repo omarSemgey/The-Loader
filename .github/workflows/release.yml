@@ -60,7 +60,7 @@ jobs:
           if-no-files-found: error
 
   build-macos:
-    name: Build macOS (arm64)
+    name: build-macOS(arm64)
     runs-on: macos-26
     steps:
       - name: Checkout
