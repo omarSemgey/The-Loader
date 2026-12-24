@@ -104,14 +104,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Install web-ext
-        run: npm install --global web-ext
-
       - name: Validate browser extension sources
         run: |
           python3 - <<'PY'
@@ -158,33 +150,12 @@ jobs:
           print(f"Validated Firefox extension version: {firefox_manifest['version']}")
           PY
 
-      - name: Build and sign Firefox XPI
-        env:
-          AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
-          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+      - name: Package Firefox XPI
         run: |
-          if [[ -z "$AMO_API_KEY" || -z "$AMO_API_SECRET" ]]; then
-            echo "::error::Set AMO_API_KEY and AMO_API_SECRET repository secrets to sign the Firefox XPI."
-            exit 1
-          fi
-
-          mkdir -p "$RUNNER_TEMP/firefox-artifacts"
-
-          web-ext sign \
-            --source-dir browser/extension/firefox \
-            --artifacts-dir "$RUNNER_TEMP/firefox-artifacts" \
-            --channel=unlisted \
-            --api-key="$AMO_API_KEY" \
-            --api-secret="$AMO_API_SECRET"
-
-          xpi="$(find "$RUNNER_TEMP/firefox-artifacts" -maxdepth 1 -type f -name '*.xpi' -print -quit)"
-          if [[ -z "$xpi" ]]; then
-            echo "::error::Mozilla signing did not produce an XPI"
-            find "$RUNNER_TEMP/firefox-artifacts" -maxdepth 2 -type f -print
-            exit 1
-          fi
-
-          install -m 644 "$xpi" the-loader-firefox.xpi
+          (
+            cd browser/extension/firefox
+            zip -q "$GITHUB_WORKSPACE/the-loader-firefox.xpi" manifest.json background.js
+          )
 
       - name: Package Chrome ZIP
         run: |
