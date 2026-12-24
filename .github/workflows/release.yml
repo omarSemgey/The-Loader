@@ -1,4 +1,3 @@
-
 name: Build and Release
 
 on:
@@ -7,7 +6,7 @@ on:
       - '**'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-arch:
@@ -16,41 +15,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Build Arch package
+      - name: Install Makepp
         run: |
-          docker run --rm \
-            -e _commit="${GITHUB_SHA}" \
-            -v "${GITHUB_WORKSPACE}:/workspace" \
-            archlinux:latest \
-            bash -euo pipefail -c '\
-              pacman -Syu --noconfirm --needed \
-                base-devel \
-                git \
-                go \
-                gtk4 \
-                xdg-utils \
-                pkgconf \
-                gobject-introspection
+          sudo apt-get update
+          sudo apt-get install -y makepp
 
-              useradd -m builder
-              mkdir -p /build
-              cp -a /workspace/. /build/
-              chown -R builder:builder /build
-
-              su builder -c \
-                "cd /build/packaging && env _commit=${_commit} makepkg --cleanbuild --clean --nodeps --noconfirm"
-
-              package="$(find /build/packaging -maxdepth 1 -type f \
-                -name "the-loader-*.pkg.tar.zst" \
-                ! -name "*-debug-*" -print -quit)"
-
-              if [[ -z "$package" ]]; then
-                echo "::error::No normal Arch package found"
-                exit 1
-              fi
-
-              install -m 644 "$package" /workspace/the-loader.pkg.tar.zst
-            '
+      - name: Build Arch package
+        run: makepp COMMIT="${GITHUB_SHA}" build-arch
 
       - name: Upload Arch package
         uses: actions/upload-artifact@v7
@@ -84,11 +55,15 @@ jobs:
           brew update
           brew install gtk4 gobject-introspection pkgconf dylibbundler
 
+      - name: Install Makepp
+        run: |
+          if ! command -v makepp >/dev/null 2>&1; then
+            echo "::error::Makepp is not installed. Install it using a verified source."
+            exit 1
+          fi
+
       - name: Build standalone macOS app and DMG
-        env:
-          APP_ARCH: arm64
-          BUILD_NUMBER: ${{ github.run_number }}
-        run: ./packaging/scripts/package-macos.sh
+        run: makepp APP_ARCH=arm64 BUILD_NUMBER="${GITHUB_RUN_NUMBER}" build-macos
 
       - name: Upload macOS DMG
         uses: actions/upload-artifact@v7
@@ -103,65 +78,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Validate browser extension sources
+      - name: Install Makepp
         run: |
-          python3 - <<'PY'
-          import base64
-          import hashlib
-          import json
-          from pathlib import Path
+          sudo apt-get update
+          sudo apt-get install -y makepp
 
-          expected_id = "lomogcnbihpppmmcgcnadefjhjojkekk"
-          manifest_path = Path("browser/extension/chrome/manifest.json")
-          manifest = json.loads(manifest_path.read_text())
-          key = manifest.get("key")
-          if not key:
-              raise SystemExit("Chrome manifest is missing its permanent public key")
-
-          der = base64.b64decode(key, validate=True)
-          digest = hashlib.sha256(der).digest()[:16]
-          actual_id = "".join(
-              chr(ord("a") + nibble)
-              for byte in digest
-              for nibble in (byte >> 4, byte & 15)
-          )
-          if actual_id != expected_id:
-              raise SystemExit(
-                  f"Chrome key derives ID {actual_id}, expected {expected_id}"
-              )
-
-          firefox_dir = Path("browser/extension/firefox")
-          firefox_manifest_path = firefox_dir / "manifest.json"
-          if not firefox_manifest_path.is_file():
-              raise SystemExit("Missing Firefox extension manifest")
-
-          firefox_manifest = json.loads(firefox_manifest_path.read_text())
-          if not firefox_manifest.get("version"):
-              raise SystemExit("Firefox manifest is missing its version")
-
-          if not (firefox_dir / "background.js").is_file():
-              raise SystemExit("Missing Firefox background.js")
-
-          if not (Path("browser/extension/chrome") / "background.js").is_file():
-              raise SystemExit("Missing Chrome background.js")
-
-          print(f"Validated Chrome extension ID: {expected_id}")
-          print(f"Validated Firefox extension version: {firefox_manifest['version']}")
-          PY
-
-      - name: Package Firefox XPI
-        run: |
-          (
-            cd browser/extension/firefox
-            zip -q "$GITHUB_WORKSPACE/the-loader-firefox.xpi" manifest.json background.js
-          )
-
-      - name: Package Chrome ZIP
-        run: |
-          (
-            cd browser/extension/chrome
-            zip -qr "$GITHUB_WORKSPACE/the-loader-chrome.zip" .
-          )
+      - name: Build browser extensions
+        run: makepp build-extensions
 
       - name: Upload browser extensions
         uses: actions/upload-artifact@v7
@@ -173,6 +96,8 @@ jobs:
           if-no-files-found: error
 
   publish-release:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     needs:
       - build-arch

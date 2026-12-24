@@ -296,6 +296,7 @@ func showTorrentFilesDialog(parent *gtk.ApplicationWindow, torrentID int64, star
 	list.Append(waiting)
 
 	scroll := gtk.NewScrolledWindow()
+	scroll.AddCSSClass("view")
 	scroll.SetVExpand(true)
 	scroll.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
 	scroll.SetChild(list)

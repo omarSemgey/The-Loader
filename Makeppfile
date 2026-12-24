@@ -1,0 +1,13 @@
+.PHONY: build-arch build-macos build-extensions
+
+APP_ARCH ?= arm64
+BUILD_NUMBER ?= 1
+
+build-arch:
+	COMMIT="$(COMMIT)" ./packaging/scripts/build-arch.sh
+
+build-macos:
+	APP_ARCH="$(APP_ARCH)" BUILD_NUMBER="$(BUILD_NUMBER)" ./packaging/scripts/build-macos.sh
+
+build-extensions:
+	./packaging/scripts/build-extensions.sh

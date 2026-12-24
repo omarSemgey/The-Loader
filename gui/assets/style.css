@@ -572,3 +572,113 @@ title arrow {
 title arrow:checked {
 	-gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
 }
+
+/* Text selection and tooltips: the "Empty" theme styles neither */
+selection {
+	background-color: alpha(@accent_bg_color, 0.35);
+	color: @window_fg_color;
+}
+
+tooltip {
+	padding: 6px 10px;
+	border: 1px solid @outline_variant;
+	border-radius: 8px;
+	background-color: @popover_bg_color;
+	color: @popover_fg_color;
+}
+
+/* Titles and header */
+.section-title,
+.header-title {
+	color: @accent_color;
+}
+
+button.profile-button {
+	background-color: @secondary_container;
+	color: @on_secondary_container;
+}
+
+button.profile-button:hover {
+	background-color: mix(@secondary_container, @on_secondary_container, 0.10);
+}
+
+button.icon-button:hover {
+	background-color: alpha(@accent_bg_color, 0.14);
+	color: @accent_color;
+}
+
+button.icon-button:active {
+	background-color: alpha(@accent_bg_color, 0.24);
+}
+
+/* Cards */
+.download-card,
+.settings-group {
+	background-color: @card_bg_color;
+	color: @card_fg_color;
+}
+
+.download-card:hover {
+	background-color: @surface_container_high;
+}
+
+.download-card.state-downloading {
+	border-color: alpha(@accent_bg_color, 0.45);
+}
+
+.download-card.state-failed {
+	border-color: alpha(@error, 0.45);
+}
+
+.download-card.state-paused .download-progress > trough > progress {
+	background-color: @on_secondary_container;
+}
+
+.mode-chip {
+	background-color: alpha(@accent_bg_color, 0.12);
+	color: @accent_color;
+}
+
+.empty-state image {
+	color: @accent_color;
+	opacity: 0.8;
+}
+
+/* File list in the torrent dialog (needs the "view" class) */
+scrolledwindow.view {
+	border: 1px solid alpha(@outline_variant, 0.5);
+	border-radius: 12px;
+	background-color: @view_bg_color;
+	color: @view_fg_color;
+}
+
+scrolledwindow.view > viewport > box {
+	padding: 8px;
+}
+
+/* Menus */
+button.menu-item:hover {
+	background-color: alpha(@accent_bg_color, 0.14);
+}
+
+button.menu-item:active {
+	background-color: alpha(@accent_bg_color, 0.24);
+}
+
+/* Destructive actions */
+button.danger-action,
+button.menu-item.destructive {
+	color: @destructive_color;
+	border-color: alpha(@destructive_bg_color, 0.45);
+}
+
+button.danger-action:hover,
+button.menu-item.destructive:hover {
+	background-color: alpha(@destructive_bg_color, 0.12);
+	border-color: @destructive_bg_color;
+}
+
+button.danger-action:active,
+button.menu-item.destructive:active {
+	background-color: alpha(@destructive_bg_color, 0.22);
+}

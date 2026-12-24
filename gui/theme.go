@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"time"
 
@@ -28,11 +29,10 @@ func applyTheme() {
 	}
 
 	settings := gtk.SettingsGetForDisplay(display)
-
 	settings.SetObjectProperty("gtk-theme-name", "Empty")
 
 	addStylesheet(display, fallbackCSS, gtk.STYLE_PROVIDER_PRIORITY_FALLBACK)
-	watchMatugenColors(display)
+	watchThemeColors(display)
 	addStylesheet(display, appCSS, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION+1)
 }
 
@@ -42,15 +42,43 @@ func addStylesheet(display *gdk.Display, css string, priority uint) {
 	gtk.StyleContextAddProviderForDisplay(display, provider, priority)
 }
 
-func watchMatugenColors(display *gdk.Display) {
-	configDir, err := os.UserConfigDir()
+// themeColorsPath returns where the user's color file is read from:
+//
+//	Linux: $XDG_DATA_HOME/the-loader/the-loader.css (default ~/.local/share/...)
+//	macOS: ~/Library/Application Support/the-loader/the-loader.css
+func themeColorsPath() (string, error) {
+	if runtime.GOOS == "darwin" {
+		dir, err := os.UserConfigDir() // ~/Library/Application Support on macOS
+		if err != nil {
+			return "", err
+		}
+
+		return filepath.Join(dir, "the-loader", "the-loader.css"), nil
+	}
+
+	dataDir := os.Getenv("XDG_DATA_HOME")
+
+	// The XDG spec says relative paths must be ignored
+	if !filepath.IsAbs(dataDir) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+
+		dataDir = filepath.Join(home, ".local", "share")
+	}
+
+	return filepath.Join(dataDir, "the-loader", "the-loader.css"), nil
+}
+
+func watchThemeColors(display *gdk.Display) {
+	colorsPath, err := themeColorsPath()
 	if err != nil {
-		slog.Error("Could not find config directory", "err", err)
+		slog.Error("Could not find theme directory", "err", err)
 		return
 	}
 
-	gtkConfigDir := filepath.Join(configDir, "gtk-4.0")
-	colorsPath := filepath.Join(gtkConfigDir, "colors.css")
+	themeDir := filepath.Dir(colorsPath)
 
 	provider := gtk.NewCSSProvider()
 	gtk.StyleContextAddProviderForDisplay(display, provider, gtk.STYLE_PROVIDER_PRIORITY_USER+1)
@@ -65,19 +93,19 @@ func watchMatugenColors(display *gdk.Display) {
 	}
 	reload()
 
-	if err := os.MkdirAll(gtkConfigDir, 0o755); err != nil {
-		slog.Error("Could not create GTK config directory", "err", err)
+	if err := os.MkdirAll(themeDir, 0o755); err != nil {
+		slog.Error("Could not create theme directory", "err", err)
 		return
 	}
 
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
-		slog.Error("Could not create Matugen file watcher", "err", err)
+		slog.Error("Could not create theme file watcher", "err", err)
 		return
 	}
 
-	if err := watcher.Add(gtkConfigDir); err != nil {
-		slog.Error("Could not watch Matugen config directory", "err", err)
+	if err := watcher.Add(themeDir); err != nil {
+		slog.Error("Could not watch theme directory", "err", err)
 		watcher.Close()
 		return
 	}
@@ -109,7 +137,7 @@ func watchMatugenColors(display *gdk.Display) {
 					return
 				}
 
-				slog.Error("Matugen file watcher error", "err", err)
+				slog.Error("Theme file watcher error", "err", err)
 			}
 		}
 	}()
