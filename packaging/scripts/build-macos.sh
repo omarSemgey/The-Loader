@@ -49,14 +49,14 @@ export CGO_ENABLED=1
 export PKG_CONFIG_PATH="$GTK_PREFIX/lib/pkgconfig:$BREW_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 
 # Build the GUI against Homebrew's native macOS Quartz GTK backend.
-go build -trimpath -o "$MACOS/the-loader-bin" .
+go build -trimpath -o "$MACOS/the-loader-bin" ./cmd/the-loader
 
 # The native host has no GTK dependency; keep it self-contained.
-CGO_ENABLED=0 go build -trimpath -o "$HELPERS/the-loader-native-host" ./browser/native
+CGO_ENABLED=0 go build -trimpath -o "$HELPERS/the-loader-native-host" ./cmd/the-loader-native-host
 chmod 755 "$MACOS/the-loader-bin" "$HELPERS/the-loader-native-host"
 
 # Build the macOS application icon.
-sips -s format icns app-icon.png --out "$RESOURCES/AppIcon.icns" >/dev/null
+sips -s format icns assets/app-icon.png --out "$RESOURCES/AppIcon.icns" >/dev/null
 
 cat > "$CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

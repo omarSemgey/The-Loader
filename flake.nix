@@ -36,8 +36,8 @@
 
           export CGO_ENABLED=1
 
-          go build -o the-loader .
-          go build -o the-loader-native-host ./browser/native
+          go build -o the-loader ./cmd/the-loader
+          go build -o the-loader-native-host ./cmd/the-loader-native-host
 
           runHook postBuild
         '';
@@ -56,10 +56,10 @@
           install -m755 the-loader $out/bin/the-loader
           install -m755 the-loader-native-host $out/bin/the-loader-native-host
 
-          install -m644 ${./app-icon.png} \
+          install -m644 ${./assets/app-icon.png} \
             $out/share/icons/hicolor/512x512/apps/the-loader.png
 
-          install -m644 ${./gui/assets/tray-icon.png} \
+          install -m644 ${./internal/gui/assets/tray-icon.png} \
             $out/share/the-loader/tray-icon.png
 
           # Firefox native messaging host.

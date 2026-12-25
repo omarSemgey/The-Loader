@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omarSemgey/The-Loader/downloadmanager"
+	"github.com/omarSemgey/The-Loader/internal/downloadmanager"
 )
 
 func TestDownloadRecoversFromTransientFailure(t *testing.T) {

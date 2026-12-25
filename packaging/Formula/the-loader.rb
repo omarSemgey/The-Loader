@@ -16,8 +16,8 @@ class TheLoader < Formula
   CHROME_EXTENSION_ID = "lomogcnbihpppmmcgcnadefjhjojkekk"
 
   def install
-    system "go", "build", "-trimpath", *std_go_args(output: bin/"the-loader"), "."
-    system "go", "build", "-trimpath", "-o", bin/"the-loader-native-host", "./browser/native"
+    system "go", "build", "-trimpath", *std_go_args(output: bin/"the-loader"), "./cmd/the-loader"
+    system "go", "build", "-trimpath", "-o", bin/"the-loader-native-host", "./cmd/the-loader-native-host"
 
     contents = prefix/"The Loader.app/Contents"
     macos = contents/"MacOS"
@@ -28,7 +28,7 @@ class TheLoader < Formula
     cp bin/"the-loader", macos/"the-loader-bin"
     chmod 0755, macos/"the-loader-bin"
 
-    system "sips", "-z", "512", "512", "app-icon.png", "--out", buildpath/"the-loader-icon.png"
+    system "sips", "-z", "512", "512", "assets/app-icon.png", "--out", buildpath/"the-loader-icon.png"
     system "sips", "-s", "format", "icns", buildpath/"the-loader-icon.png", "--out", resources/"AppIcon.icns"
 
     (contents/"Info.plist").write <<~PLIST

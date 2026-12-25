@@ -45,8 +45,8 @@ build() {
     export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
 
     mkdir -p build
-    go build -o build/the-loader .
-    CGO_ENABLED=0 go build -trimpath -o build/the-loader-native-host ./browser/native
+    go build -o build/the-loader ./cmd/the-loader
+    CGO_ENABLED=0 go build -trimpath -o build/the-loader-native-host ./cmd/the-loader-native-host
 }
 
 package() {
@@ -54,7 +54,7 @@ package() {
 
     install -Dm755 build/the-loader "$pkgdir/usr/bin/the-loader"
     install -Dm755 build/the-loader-native-host "$pkgdir/usr/bin/the-loader-native-host"
-    install -Dm644 app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/the-loader.png"
+    install -Dm644 assets/app-icon.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/the-loader.png"
 
     # Firefox native messaging host registration.
     install -Dm644 /dev/stdin "$pkgdir/usr/lib/mozilla/native-messaging-hosts/the_loader.json" <<'JSON'

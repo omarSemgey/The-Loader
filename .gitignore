@@ -2,9 +2,10 @@
 /result
 /result-*
 
-The-Loader	
 
 /The-Loader
+/the-loader
+/the-loader-native-host
 /release/
 
 *.db

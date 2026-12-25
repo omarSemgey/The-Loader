@@ -25,7 +25,7 @@ from pathlib import Path
 
 expected_id = "lomogcnbihpppmmcgcnadefjhjojkekk"
 
-manifest_path = Path("browser/extension/chrome/manifest.json")
+manifest_path = Path("extension/chrome/manifest.json")
 manifest = json.loads(manifest_path.read_text())
 key = manifest.get("key")
 
@@ -46,7 +46,7 @@ if actual_id != expected_id:
         f"Chrome key derives ID {actual_id}, expected {expected_id}"
     )
 
-firefox_dir = Path("browser/extension/firefox")
+firefox_dir = Path("extension/firefox")
 firefox_manifest_path = firefox_dir / "manifest.json"
 
 if not firefox_manifest_path.is_file():
@@ -60,7 +60,7 @@ if not firefox_manifest.get("version"):
 if not (firefox_dir / "background.js").is_file():
     raise SystemExit("Missing Firefox background.js")
 
-if not (Path("browser/extension/chrome") / "background.js").is_file():
+if not (Path("extension/chrome") / "background.js").is_file():
     raise SystemExit("Missing Chrome background.js")
 
 print(f"Validated Chrome extension ID: {expected_id}")
@@ -74,12 +74,12 @@ rm -f \
     "$OUTPUT_DIR/the-loader-chrome.zip"
 
 (
-    cd browser/extension/firefox
+    cd extension/firefox
     zip -qr "$OUTPUT_DIR/the-loader-firefox.xpi" .
 )
 
 (
-    cd browser/extension/chrome
+    cd extension/chrome
     zip -qr "$OUTPUT_DIR/the-loader-chrome.zip" .
 )
 

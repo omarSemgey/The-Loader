@@ -1,0 +1,422 @@
+package gui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"runtime"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"deedles.dev/tray"
+	"github.com/diamondburned/gotk4/pkg/gtk/v4"
+	"github.com/omarSemgey/The-Loader/internal/downloadmanager"
+	"github.com/omarSemgey/The-Loader/internal/httpengine"
+)
+
+const (
+	pageDownloads   = "downloads"
+	pageSettings    = "settings"
+	refreshInterval = 500 * time.Millisecond
+)
+
+type mainWindow struct {
+	app      *gtk.Application
+	window   *gtk.ApplicationWindow
+	trayItem *tray.Item
+	h        *Dependencies
+
+	settingsButton *gtk.Button
+	profileButton  *gtk.Button
+	profilePopover *gtk.Popover
+
+	stack          *gtk.Stack
+	settingsScroll *gtk.ScrolledWindow
+	status         *statusBar
+	settingsStatus *statusBar
+
+	urlEntry  *gtk.Entry
+	addButton *gtk.Button
+	list      *gtk.ListBox
+	rows      map[downloadmanager.DownloadRef]*downloadRow
+
+	filter       string
+	navButtons   map[string]*gtk.Button
+	counts       map[string]*gtk.Label
+	speedValue   *gtk.Label
+	speedCaption *gtk.Label
+	history      []int64
+	bars         []*gtk.Box
+	emptyTitle   *gtk.Label
+	emptyHint    *gtk.Label
+
+	refreshing atomic.Bool
+	loadFailed bool
+}
+
+func newMainWindow(
+	ctx context.Context,
+	app *gtk.Application,
+	h *Dependencies,
+	trayIcon image.Image,
+	events <-chan downloadmanager.DownloadEvent,
+	conflicts <-chan downloadmanager.FileConflictRequest,
+	startMinimized bool,
+) *mainWindow {
+	themeOnce.Do(applyTheme)
+
+	w := &mainWindow{
+		app:            app,
+		h:              h,
+		status:         newStatusBar(),
+		settingsStatus: newStatusBar(),
+		rows:           make(map[downloadmanager.DownloadRef]*downloadRow),
+		filter:         filterAll,
+		navButtons:     make(map[string]*gtk.Button),
+		counts:         make(map[string]*gtk.Label),
+	}
+
+	w.window = gtk.NewApplicationWindow(app)
+	w.window.SetTitle("The Loader")
+	w.window.SetDefaultSize(1000, 680)
+	w.window.SetTitlebar(buildTitlebar())
+
+	root := gtk.NewBox(gtk.OrientationHorizontal, 0)
+	root.Append(w.buildSidebar())
+	root.Append(w.buildPages())
+	w.window.SetChild(root)
+	w.markNav(pageDownloads)
+	w.installDropTarget()
+
+	w.trayItem = newTray(trayIcon, w, app.Quit)
+	w.window.ConnectCloseRequest(func() bool {
+		if runtime.GOOS == "darwin" {
+			w.window.Minimize()
+			return true
+		}
+		if w.trayItem == nil {
+			return false
+		}
+
+		w.window.SetVisible(false)
+		return true
+	})
+
+	w.updateProfileButton()
+	w.refresh()
+
+	go w.refreshLoop(ctx)
+	w.listen(ctx, events, conflicts)
+
+	if !startMinimized || w.trayItem == nil {
+		w.window.Present()
+	}
+
+	return w
+}
+
+func (w *mainWindow) speedProfiles() []SpeedProfile {
+	config := w.h.GetConfig()
+	profiles := make([]SpeedProfile, 0, len(config.SpeedProfiles))
+
+	for _, profile := range config.SpeedProfiles {
+		profiles = append(profiles, SpeedProfile{
+			ID:               profile.ID,
+			Name:             profile.Name,
+			MaxDownloadSpeed: profile.MaxDownloadSpeed,
+			Selected:         profile.Selected,
+		})
+	}
+
+	return profiles
+}
+
+func (w *mainWindow) updateProfileButton() {
+	for _, profile := range w.speedProfiles() {
+		if profile.Selected {
+			w.profileButton.SetLabel(fmt.Sprintf("%s  ·  %s", profile.Name, formatMaxDownloadSpeed(profile.MaxDownloadSpeed)))
+			return
+		}
+	}
+
+	w.profileButton.SetLabel("No speed profile selected")
+}
+
+func (w *mainWindow) showProfileMenu() {
+	menu := gtk.NewBox(gtk.OrientationVertical, 2)
+	profiles := w.speedProfiles()
+
+	if len(profiles) == 0 {
+		empty := gtk.NewLabel("No speed profiles available")
+		empty.SetXAlign(0)
+		empty.AddCSSClass("dim-label")
+		empty.AddCSSClass("menu-empty")
+		menu.Append(empty)
+	}
+
+	for _, profile := range profiles {
+		menu.Append(w.newProfileItem(profile))
+	}
+
+	w.profilePopover.SetChild(menu)
+	w.profilePopover.Popup()
+}
+
+func (w *mainWindow) newProfileItem(profile SpeedProfile) *gtk.Button {
+	check := gtk.NewImageFromIconName("object-select-symbolic")
+	if !profile.Selected {
+		check.SetOpacity(0)
+	}
+
+	name := gtk.NewLabel(profile.Name)
+	name.SetXAlign(0)
+	name.SetHExpand(true)
+
+	speed := gtk.NewLabel(formatMaxDownloadSpeed(profile.MaxDownloadSpeed))
+	speed.AddCSSClass("dim-label")
+
+	content := gtk.NewBox(gtk.OrientationHorizontal, 12)
+	content.Append(check)
+	content.Append(name)
+	content.Append(speed)
+
+	item := gtk.NewButton()
+	item.SetChild(content)
+	item.AddCSSClass("menu-item")
+	item.ConnectClicked(func() { w.selectSpeedProfile(profile.ID) })
+
+	return item
+}
+
+func (w *mainWindow) selectSpeedProfile(id int64) {
+	w.profilePopover.Popdown()
+	w.profileButton.SetSensitive(false)
+
+	runAsync(func() error {
+		return w.h.SelectSpeedProfile(id)
+	}, func(err error) {
+		w.profileButton.SetSensitive(true)
+
+		if err != nil {
+			w.status.failed("Could not change speed profile", err)
+			return
+		}
+
+		w.updateProfileButton()
+	})
+}
+
+func (w *mainWindow) buildPages() *gtk.Stack {
+	w.stack = gtk.NewStack()
+	w.stack.SetTransitionType(gtk.StackTransitionTypeCrossfade)
+	w.stack.AddCSSClass("page")
+	w.stack.SetHExpand(true)
+	w.stack.AddNamed(w.buildDownloadsPage(), pageDownloads)
+	w.stack.AddNamed(w.buildSettingsPage(), pageSettings)
+
+	return w.stack
+}
+
+func (w *mainWindow) buildDownloadsPage() *gtk.Box {
+	w.urlEntry = gtk.NewEntry()
+	w.urlEntry.SetPlaceholderText("Paste a download URL...")
+	w.urlEntry.SetHExpand(true)
+	w.urlEntry.ConnectActivate(w.addDownload)
+
+	w.addButton = gtk.NewButtonWithLabel("Add Download")
+	w.addButton.AddCSSClass("primary-action")
+	w.addButton.ConnectClicked(w.addDownload)
+
+	input := gtk.NewBox(gtk.OrientationHorizontal, 8)
+	input.AddCSSClass("input-card")
+	input.Append(w.urlEntry)
+	input.Append(w.addButton)
+
+	w.list = gtk.NewListBox()
+	w.list.SetSelectionMode(gtk.SelectionNone)
+	w.list.SetPlaceholder(w.buildEmptyState())
+	w.list.AddCSSClass("download-list")
+
+	scroll := gtk.NewScrolledWindow()
+	scroll.SetVExpand(true)
+	scroll.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
+	scroll.SetChild(w.list)
+
+	page := gtk.NewBox(gtk.OrientationVertical, 14)
+	page.Append(w.buildSpeedPanel())
+	page.Append(input)
+	page.Append(w.status.label)
+	page.Append(scroll)
+
+	return page
+}
+
+func (w *mainWindow) buildSettingsPage() *gtk.Box {
+	w.settingsScroll = gtk.NewScrolledWindow()
+	w.settingsScroll.SetVExpand(true)
+	w.settingsScroll.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
+
+	page := gtk.NewBox(gtk.OrientationVertical, 12)
+	heading := gtk.NewLabel("Settings")
+	heading.SetXAlign(0)
+	heading.AddCSSClass("section-title")
+	page.Append(heading)
+	page.Append(w.settingsStatus.label)
+	page.Append(w.settingsScroll)
+
+	return page
+}
+
+func (w *mainWindow) openSettings() {
+	w.settingsStatus.clear()
+	w.settingsScroll.SetChild(newSettingsPage(w.h, w.settingsStatus))
+	w.showPage(pageSettings)
+}
+
+func (w *mainWindow) showPage(name string) {
+	w.stack.SetVisibleChildName(name)
+	w.markNav(name)
+}
+
+func (w *mainWindow) addDownload() {
+	url := strings.TrimSpace(w.urlEntry.Text())
+	if url == "" {
+		return
+	}
+
+	w.setInputEnabled(false)
+	w.status.info("Adding download...")
+
+	runAsync(func() error {
+		_, err := w.h.AddDownload(url)
+		return err
+	}, func(err error) {
+		w.setInputEnabled(true)
+
+		if err != nil {
+			if errors.Is(err, httpengine.ErrCancelledByUser) {
+				w.status.clear()
+				return
+			}
+			w.status.failed("Failed to add download", err)
+			return
+		}
+
+		w.urlEntry.SetText("")
+		w.status.clear()
+		w.refresh()
+	})
+}
+
+func (w *mainWindow) setInputEnabled(enabled bool) {
+	w.urlEntry.SetSensitive(enabled)
+	w.addButton.SetSensitive(enabled)
+}
+
+func (w *mainWindow) refreshLoop(ctx context.Context) {
+	ticker := time.NewTicker(refreshInterval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			w.refresh()
+		}
+	}
+}
+
+func (w *mainWindow) refresh() {
+	if !w.refreshing.CompareAndSwap(false, true) {
+		return
+	}
+
+	go func() {
+		downloads, err := w.h.GetDownloads()
+
+		onUI(func() {
+			defer w.refreshing.Store(false)
+			w.applyDownloads(downloads, err)
+		})
+	}()
+}
+
+func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
+	if err != nil {
+		if !w.loadFailed {
+			w.status.failed("Failed to load downloads", err)
+			w.loadFailed = true
+		}
+		return
+	}
+
+	if w.loadFailed {
+		w.status.clear()
+		w.loadFailed = false
+	}
+
+	w.updateProfileButton()
+
+	seen := make(map[downloadmanager.DownloadRef]bool, len(downloads))
+
+	for _, download := range downloads {
+		seen[download.Ref] = true
+
+		if row, exists := w.rows[download.Ref]; exists {
+			row.update(download)
+			row.row.SetVisible(matchesFilter(w.filter, row.state))
+			continue
+		}
+
+		row := newDownloadRow(w, download)
+		w.rows[download.Ref] = row
+		row.row.SetVisible(matchesFilter(w.filter, row.state))
+		w.list.Append(row.row)
+	}
+
+	w.updateOverview(downloads)
+
+	for ref, row := range w.rows {
+		if !seen[ref] {
+			row.dispose()
+			w.list.Remove(row.row)
+			delete(w.rows, ref)
+		}
+	}
+}
+
+func (w *mainWindow) listen(ctx context.Context, events <-chan downloadmanager.DownloadEvent, conflicts <-chan downloadmanager.FileConflictRequest) {
+	go func() {
+		for event := range events {
+			event := event
+
+			onUI(func() {
+				showDownloadNotification(w.app, event)
+
+				if event.Type == downloadmanager.DownloadEventAdded && event.Kind == downloadmanager.KindTorrent {
+					w.promptTorrentFiles(event.DownloadID)
+				}
+			})
+		}
+	}()
+
+	go func() {
+		<-ctx.Done()
+		onUI(w.app.Quit)
+	}()
+
+	go func() {
+		for request := range conflicts {
+			request := request
+
+			onUI(func() {
+				showFileConflictNotification(w.app, request.FileName)
+				w.window.Present()
+				showFileConflictDialog(w.window, request)
+			})
+		}
+	}()
+}

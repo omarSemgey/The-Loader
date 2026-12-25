@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/omarSemgey/The-Loader/downloadmanager"
-	"github.com/omarSemgey/The-Loader/httpengine"
+	"github.com/omarSemgey/The-Loader/internal/downloadmanager"
+	"github.com/omarSemgey/The-Loader/internal/httpengine"
 )
 
 func handleFileConflicts(t *testing.T, manager *downloadmanager.Manager) {
