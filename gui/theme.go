@@ -28,12 +28,15 @@ func applyTheme() {
 		return
 	}
 
+	// GTK_THEME would override the theme set below
+	os.Unsetenv("GTK_THEME")
+
 	settings := gtk.SettingsGetForDisplay(display)
 	settings.SetObjectProperty("gtk-theme-name", "Empty")
 
 	addStylesheet(display, fallbackCSS, gtk.STYLE_PROVIDER_PRIORITY_FALLBACK)
 	watchThemeColors(display)
-	addStylesheet(display, appCSS, gtk.STYLE_PROVIDER_PRIORITY_APPLICATION+1)
+	addStylesheet(display, appCSS, gtk.STYLE_PROVIDER_PRIORITY_USER+2)
 }
 
 func addStylesheet(display *gdk.Display, css string, priority uint) {

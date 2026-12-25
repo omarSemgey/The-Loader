@@ -28,8 +28,6 @@ type mainWindow struct {
 	trayItem *tray.Item
 	h        *Dependencies
 
-	title          *gtk.Label
-	backButton     *gtk.Button
 	settingsButton *gtk.Button
 	profileButton  *gtk.Button
 	profilePopover *gtk.Popover
@@ -43,6 +41,16 @@ type mainWindow struct {
 	addButton *gtk.Button
 	list      *gtk.ListBox
 	rows      map[downloadmanager.DownloadRef]*downloadRow
+
+	filter       string
+	navButtons   map[string]*gtk.Button
+	counts       map[string]*gtk.Label
+	speedValue   *gtk.Label
+	speedCaption *gtk.Label
+	history      []int64
+	bars         []*gtk.Box
+	emptyTitle   *gtk.Label
+	emptyHint    *gtk.Label
 
 	refreshing atomic.Bool
 	loadFailed bool
@@ -65,13 +73,21 @@ func newMainWindow(
 		status:         newStatusBar(),
 		settingsStatus: newStatusBar(),
 		rows:           make(map[downloadmanager.DownloadRef]*downloadRow),
+		filter:         filterAll,
+		navButtons:     make(map[string]*gtk.Button),
+		counts:         make(map[string]*gtk.Label),
 	}
 
 	w.window = gtk.NewApplicationWindow(app)
 	w.window.SetTitle("The Loader")
-	w.window.SetDefaultSize(850, 650)
-	w.window.SetTitlebar(w.buildHeader())
-	w.window.SetChild(w.buildPages())
+	w.window.SetDefaultSize(1000, 680)
+	w.window.SetTitlebar(buildTitlebar())
+
+	root := gtk.NewBox(gtk.OrientationHorizontal, 0)
+	root.Append(w.buildSidebar())
+	root.Append(w.buildPages())
+	w.window.SetChild(root)
+	w.markNav(pageDownloads)
 	w.installDropTarget()
 
 	w.trayItem = newTray(trayIcon, w, app.Quit)
@@ -99,42 +115,6 @@ func newMainWindow(
 	}
 
 	return w
-}
-
-func (w *mainWindow) buildHeader() *gtk.HeaderBar {
-	w.title = gtk.NewLabel("The Loader")
-	w.title.AddCSSClass("header-title")
-
-	w.backButton = gtk.NewButtonFromIconName("go-previous-symbolic")
-	w.backButton.SetTooltipText("Back to downloads")
-	w.backButton.SetVisible(false)
-	w.backButton.AddCSSClass("icon-button")
-	w.backButton.ConnectClicked(func() { w.showPage(pageDownloads) })
-
-	w.settingsButton = gtk.NewButtonFromIconName("emblem-system-symbolic")
-	w.settingsButton.SetTooltipText("Settings")
-	w.settingsButton.AddCSSClass("icon-button")
-	w.settingsButton.ConnectClicked(w.openSettings)
-
-	w.profileButton = gtk.NewButtonWithLabel("Loading speed profile...")
-	w.profileButton.AddCSSClass("profile-button")
-	w.profileButton.ConnectClicked(w.showProfileMenu)
-
-	w.profilePopover = gtk.NewPopover()
-	w.profilePopover.SetParent(w.profileButton)
-
-	header := gtk.NewHeaderBar()
-	header.SetShowTitleButtons(runtime.GOOS == "darwin")
-	header.SetTitleWidget(w.title)
-	header.PackStart(w.backButton)
-	header.PackStart(w.profileButton)
-	header.PackEnd(w.settingsButton)
-
-	w.settingsButton.SetVAlign(gtk.AlignCenter)
-	w.profileButton.SetVAlign(gtk.AlignCenter)
-	w.backButton.SetVAlign(gtk.AlignCenter)
-
-	return header
 }
 
 func (w *mainWindow) speedProfiles() []SpeedProfile {
@@ -232,6 +212,7 @@ func (w *mainWindow) buildPages() *gtk.Stack {
 	w.stack = gtk.NewStack()
 	w.stack.SetTransitionType(gtk.StackTransitionTypeCrossfade)
 	w.stack.AddCSSClass("page")
+	w.stack.SetHExpand(true)
 	w.stack.AddNamed(w.buildDownloadsPage(), pageDownloads)
 	w.stack.AddNamed(w.buildSettingsPage(), pageSettings)
 
@@ -253,13 +234,9 @@ func (w *mainWindow) buildDownloadsPage() *gtk.Box {
 	input.Append(w.urlEntry)
 	input.Append(w.addButton)
 
-	heading := gtk.NewLabel("Downloads")
-	heading.SetXAlign(0)
-	heading.AddCSSClass("section-title")
-
 	w.list = gtk.NewListBox()
 	w.list.SetSelectionMode(gtk.SelectionNone)
-	w.list.SetPlaceholder(newEmptyState())
+	w.list.SetPlaceholder(w.buildEmptyState())
 	w.list.AddCSSClass("download-list")
 
 	scroll := gtk.NewScrolledWindow()
@@ -268,31 +245,12 @@ func (w *mainWindow) buildDownloadsPage() *gtk.Box {
 	scroll.SetChild(w.list)
 
 	page := gtk.NewBox(gtk.OrientationVertical, 14)
+	page.Append(w.buildSpeedPanel())
 	page.Append(input)
 	page.Append(w.status.label)
-	page.Append(heading)
 	page.Append(scroll)
 
 	return page
-}
-
-func newEmptyState() *gtk.Box {
-	icon := gtk.NewImageFromIconName("folder-download-symbolic")
-	icon.SetPixelSize(56)
-
-	title := gtk.NewLabel("No downloads yet")
-	title.AddCSSClass("empty-title")
-
-	hint := gtk.NewLabel("Paste a link above to start your first download.")
-
-	empty := gtk.NewBox(gtk.OrientationVertical, 8)
-	empty.SetVAlign(gtk.AlignCenter)
-	empty.AddCSSClass("empty-state")
-	empty.Append(icon)
-	empty.Append(title)
-	empty.Append(hint)
-
-	return empty
 }
 
 func (w *mainWindow) buildSettingsPage() *gtk.Box {
@@ -301,6 +259,10 @@ func (w *mainWindow) buildSettingsPage() *gtk.Box {
 	w.settingsScroll.SetPolicy(gtk.PolicyNever, gtk.PolicyAutomatic)
 
 	page := gtk.NewBox(gtk.OrientationVertical, 12)
+	heading := gtk.NewLabel("Settings")
+	heading.SetXAlign(0)
+	heading.AddCSSClass("section-title")
+	page.Append(heading)
 	page.Append(w.settingsStatus.label)
 	page.Append(w.settingsScroll)
 
@@ -314,18 +276,8 @@ func (w *mainWindow) openSettings() {
 }
 
 func (w *mainWindow) showPage(name string) {
-	onSettings := name == pageSettings
-
 	w.stack.SetVisibleChildName(name)
-	w.backButton.SetVisible(onSettings)
-	w.profileButton.SetVisible(!onSettings)
-	w.settingsButton.SetVisible(!onSettings)
-
-	if onSettings {
-		w.title.SetText("Settings")
-	} else {
-		w.title.SetText("The Loader")
-	}
+	w.markNav(name)
 }
 
 func (w *mainWindow) addDownload() {
@@ -415,13 +367,17 @@ func (w *mainWindow) applyDownloads(downloads []DownloadInfo, err error) {
 
 		if row, exists := w.rows[download.Ref]; exists {
 			row.update(download)
+			row.row.SetVisible(matchesFilter(w.filter, row.state))
 			continue
 		}
 
 		row := newDownloadRow(w, download)
 		w.rows[download.Ref] = row
+		row.row.SetVisible(matchesFilter(w.filter, row.state))
 		w.list.Append(row.row)
 	}
+
+	w.updateOverview(downloads)
 
 	for ref, row := range w.rows {
 		if !seen[ref] {

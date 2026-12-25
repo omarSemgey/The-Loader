@@ -682,3 +682,31 @@ button.danger-action:active,
 button.menu-item.destructive:active {
 	background-color: alpha(@destructive_bg_color, 0.22);
 }
+
+/* ---------- Sidebar layout ---------- */
+
+.sidebar { padding: 18px 12px 12px 12px; background-color: @surface_container; }
+.brand { padding: 0 10px 18px 10px; font-size: 17px; font-weight: 700; color: @accent_color; }
+button.nav { min-height: 0; padding: 9px 12px; border: none; border-radius: 999px; box-shadow: none; background-color: transparent; color: @window_fg_color; font-weight: 600; }
+button.nav:hover { background-color: alpha(@accent_bg_color, 0.14); }
+button.nav.is-active { background-color: @secondary_container; color: @on_secondary_container; }
+.nav-count { font-size: 12px; font-feature-settings: "tnum"; }
+button.profile-button { margin: 8px 0; }
+
+.speed-panel { padding: 14px 18px; border-radius: 14px; background-color: @surface_container; }
+.speed-value { margin-bottom: 5px; font-size: 20px; font-weight: 700; font-feature-settings: "tnum"; }
+.speed-caption { font-size: 11px; color: @on_surface_variant; }
+.speed-bar { border-radius: 2px; background-color: alpha(@accent_bg_color, 0.75); }
+
+.file-tile { min-width: 20px; min-height: 20px; padding: 11px; border-radius: 999px; background-color: @surface_container_highest; }
+.download-percent { font-weight: 700; font-feature-settings: "tnum"; }
+
+/* ---------- Settings tabs and tiles ---------- */
+
+stackswitcher button { min-height: 0; margin-right: 6px; padding: 9px 16px; border: none; border-radius: 10px; box-shadow: none; background: none; color: @on_surface_variant; font-weight: 600; }
+stackswitcher button:hover { background-color: @surface_container_high; color: @window_fg_color; }
+stackswitcher button:checked { background-color: @accent_bg_color; color: @accent_fg_color; }
+.settings-group { border: none; background: none; }
+.settings-row, .settings-row:first-child { margin-bottom: 10px; padding: 18px 20px; border: 1px solid alpha(@outline_variant, 0.5); border-radius: 16px; background-color: @card_bg_color; }
+
+.empty-state image { margin-bottom: 10px; }

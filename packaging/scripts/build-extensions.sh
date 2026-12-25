@@ -75,7 +75,7 @@ rm -f \
 
 (
     cd browser/extension/firefox
-    zip -q "$OUTPUT_DIR/the-loader-firefox.xpi" manifest.json background.js
+    zip -qr "$OUTPUT_DIR/the-loader-firefox.xpi" .
 )
 
 (

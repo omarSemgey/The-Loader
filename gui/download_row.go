@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
@@ -35,6 +36,8 @@ type downloadRow struct {
 	modeChip *gtk.Label
 	meta     *gtk.Label
 	progress *gtk.ProgressBar
+	icon     *gtk.Image
+	percent  *gtk.Label
 	toggle   *gtk.Button
 	popover  *gtk.Popover
 }
@@ -60,10 +63,6 @@ func (r *downloadRow) build() {
 	r.toggle.AddCSSClass("icon-button")
 	r.toggle.ConnectClicked(r.onToggle)
 
-	top := gtk.NewBox(gtk.OrientationHorizontal, 10)
-	top.Append(r.name)
-	top.Append(r.toggle)
-
 	r.progress = gtk.NewProgressBar()
 	r.progress.AddCSSClass("download-progress")
 
@@ -76,18 +75,43 @@ func (r *downloadRow) build() {
 	r.meta = gtk.NewLabel("")
 	r.meta.SetXAlign(1)
 	r.meta.SetHExpand(true)
+	r.meta.SetEllipsize(pango.EllipsizeEnd)
 	r.meta.AddCSSClass("download-meta")
 
-	bottom := gtk.NewBox(gtk.OrientationHorizontal, 8)
-	bottom.Append(r.chip)
-	bottom.Append(r.modeChip)
-	bottom.Append(r.meta)
+	details := gtk.NewBox(gtk.OrientationHorizontal, 10)
+	details.Append(r.chip)
+	details.Append(r.modeChip)
+	details.Append(r.meta)
 
-	r.card = gtk.NewBox(gtk.OrientationVertical, 10)
+	r.icon = gtk.NewImage()
+	r.icon.SetPixelSize(20)
+	r.icon.SetVAlign(gtk.AlignCenter)
+	r.icon.AddCSSClass("file-tile")
+
+	r.percent = gtk.NewLabel("")
+	r.percent.AddCSSClass("download-percent")
+
+	title := gtk.NewBox(gtk.OrientationHorizontal, 12)
+	title.Append(r.name)
+	title.Append(r.percent)
+
+	column := gtk.NewBox(gtk.OrientationVertical, 8)
+	column.SetHExpand(true)
+	column.Append(title)
+	column.Append(r.progress)
+	column.Append(details)
+
+	// Fixed slot, so rows stay aligned when the button is hidden.
+	slot := gtk.NewBox(gtk.OrientationHorizontal, 0)
+	slot.SetSizeRequest(36, -1)
+	slot.SetVAlign(gtk.AlignCenter)
+	slot.Append(r.toggle)
+
+	r.card = gtk.NewBox(gtk.OrientationHorizontal, 16)
 	r.card.AddCSSClass("download-card")
-	r.card.Append(top)
-	r.card.Append(r.progress)
-	r.card.Append(bottom)
+	r.card.Append(r.icon)
+	r.card.Append(column)
+	r.card.Append(slot)
 
 	r.row = gtk.NewListBoxRow()
 	r.row.SetChild(r.card)
@@ -197,12 +221,18 @@ func (r *downloadRow) update(info DownloadInfo) {
 	r.info = info
 
 	r.name.SetText(info.Name)
+	r.icon.SetFromIconName(fileIconName(info.Name, info.Ref.Kind == downloadmanager.KindTorrent))
 	r.chip.SetText(strings.ToUpper(string(info.State)))
 
 	percent := min(max(info.Progress, 0), 100)
 	r.progress.SetFraction(percent / 100)
 
-	meta := fmt.Sprintf("%.1f%%  ·  %s / %s", percent, formatBytes(info.DownloadedBytes), formatBytes(info.FileSize))
+	r.percent.SetText(fmt.Sprintf("%d%%", int(percent)))
+
+	meta := fmt.Sprintf("%s of %s", formatBytes(info.DownloadedBytes), formatBytes(info.FileSize))
+	if string(info.State) == "completed" {
+		meta = formatBytes(info.FileSize)
+	}
 
 	if string(info.State) == "downloading" {
 		meta += "  ·  " + formatSpeed(info.Speed)
@@ -264,6 +294,8 @@ func (r *downloadRow) applyState(state string) {
 	}
 
 	r.state = state
+	r.progress.SetVisible(state != "completed")
+	r.percent.SetVisible(state != "completed")
 
 	switch state {
 	case "downloading":
@@ -281,4 +313,23 @@ func (r *downloadRow) applyState(state string) {
 
 func (r *downloadRow) dispose() {
 	r.popover.Unparent()
+}
+
+func fileIconName(name string, isTorrent bool) string {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".mp4", ".mkv", ".webm", ".avi", ".mov":
+		return "video-x-generic-symbolic"
+	case ".mp3", ".flac", ".ogg", ".wav", ".m4a":
+		return "audio-x-generic-symbolic"
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp":
+		return "image-x-generic-symbolic"
+	case ".zip", ".gz", ".xz", ".zst", ".7z", ".rar", ".tar", ".iso", ".deb", ".rpm", ".dmg":
+		return "package-x-generic-symbolic"
+	}
+
+	if isTorrent {
+		return "folder-symbolic"
+	}
+
+	return "text-x-generic-symbolic"
 }

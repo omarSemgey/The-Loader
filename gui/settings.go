@@ -40,18 +40,24 @@ func newSettingsPage(h *Dependencies, status *statusBar) *gtk.Box {
 	config := h.GetConfig()
 
 	page := gtk.NewBox(gtk.OrientationVertical, 20)
-	page.Append(newSpeedProfilesSection(h, status, config.SpeedProfiles))
+	tabs := gtk.NewStack()
+	tabs.SetVhomogeneous(false)
+	tabs.AddTitled(newSpeedProfilesSection(h, status, config.SpeedProfiles), "profiles", "Speed profiles")
+
+	switcher := gtk.NewStackSwitcher()
+	switcher.SetStack(tabs)
+	switcher.SetHAlign(gtk.AlignStart)
+	page.Append(switcher)
+	page.Append(tabs)
 
 	for _, group := range settingsGroups(config) {
-		section := newSection(group.title)
 		card := newGroup()
 
 		for _, spec := range group.settings {
 			card.Append(newSettingRow(spec, h, status))
 		}
 
-		section.Append(card)
-		page.Append(section)
+		tabs.AddTitled(card, group.title, group.title)
 	}
 
 	page.Append(newRestartRow())
