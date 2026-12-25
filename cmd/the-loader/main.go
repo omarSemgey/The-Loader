@@ -132,7 +132,7 @@ func startServer(ctx context.Context, downloadManager *downloadmanager.Manager) 
 	runtimeDirectory := paths.RuntimeDir()
 
 	if runtimeDirectory == "" {
-		slog.Error("The browser bridge is turned off because XDG_RUNTIME_DIR is not set.")
+		slog.Error("The browser bridge is turned off because there is no runtime folder.")
 		return fmt.Errorf("XDG_RUNTIME_DIR is not set")
 	}
 

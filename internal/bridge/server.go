@@ -30,7 +30,7 @@ func Serve(ctx context.Context, socketPath string, addDownload func(DownloadRequ
 	defer listener.Close()
 	defer os.Remove(socketPath)
 
-	err = os.Chmod(socketPath, 0600)
+	err = restrictSocket(socketPath)
 
 	if err != nil {
 		return fmt.Errorf("restrict browser socket permissions: %w", err)

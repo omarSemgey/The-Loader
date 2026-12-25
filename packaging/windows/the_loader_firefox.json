@@ -1,0 +1,7 @@
+{
+  "name": "the_loader",
+  "description": "The-Loader native messaging host",
+  "path": "the-loader-native-host.exe",
+  "type": "stdio",
+  "allowed_extensions": ["the-loader@example.local"]
+}

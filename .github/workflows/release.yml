@@ -99,6 +99,48 @@ jobs:
           path: The-Loader-macos-arm64.dmg
           if-no-files-found: error
 
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          update: true
+          install: perl tar curl
+          pacboy: gcc:p pkgconf:p gtk4:p gobject-introspection:p adwaita-icon-theme:p imagemagick:p
+
+      - name: Install Inno Setup
+        run: choco install innosetup --version=6.4.3 --allow-downgrade -y
+
+      - name: Build installer
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://downloads.sourceforge.net/project/makepp/2.1/makepp-2.0.99.2.tgz -o /tmp/makepp.tgz
+          echo "9b157669aa848ba139f3f8d1867dfc5dfde7f042c721749f800b49c5a887bf14  /tmp/makepp.tgz" | sha256sum --check
+          mkdir -p /tmp/makepp-src
+          tar -xzf /tmp/makepp.tgz -C /tmp/makepp-src
+          export PATH="$(dirname "$(find /tmp/makepp-src -type f -name makepp -print -quit)"):$PATH"
+          makepp build-windows
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: The-Loader-windows-x86_64-setup.exe
+          if-no-files-found: error
+
   build-extensions:
     runs-on: ubuntu-latest
     steps:
@@ -131,9 +173,11 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     needs:
       - build-arch
       - build-macos
+      - build-windows
       - build-extensions
     steps:
       - name: Download release assets
@@ -147,7 +191,7 @@ jobs:
         run: |
           cd dist
           shopt -s nullglob
-          assets=( *.pkg.tar.zst *.dmg *.xpi *.zip )
+          assets=( *.pkg.tar.zst *.dmg *.exe *.xpi *.zip )
           if (( ${#assets[@]} == 0 )); then
             echo "::error::No release assets were downloaded"
             exit 1
@@ -165,6 +209,7 @@ jobs:
           files: |
             dist/*.pkg.tar.zst
             dist/*.dmg
+            dist/*.exe
             dist/*.xpi
             dist/*.zip
             dist/SHA256SUMS

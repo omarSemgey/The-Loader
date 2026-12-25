@@ -109,6 +109,9 @@ func openWithXDG(path string) error {
 	}
 
 	cmd := exec.Command(opener, path)
+	if runtime.GOOS == "windows" {
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
+	}
 
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("could not open %q: %w", path, err)

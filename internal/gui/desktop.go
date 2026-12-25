@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
-	"syscall"
 
 	"deedles.dev/tray"
 	"github.com/diamondburned/gotk4/pkg/core/glib"
@@ -17,7 +16,7 @@ import (
 )
 
 func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
-	if runtime.GOOS == "darwin" {
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		return nil
 	}
 	item, err := tray.New(
@@ -50,19 +49,6 @@ func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
 	}
 
 	return item
-}
-
-func restartApplication() {
-	executable, err := os.Executable()
-	if err != nil {
-		return
-	}
-
-	args := append([]string{executable}, os.Args[1:]...)
-
-	if err := syscall.Exec(executable, args, os.Environ()); err != nil {
-		slog.Error("Failed to restart application", "err", err)
-	}
 }
 
 func showDownloadNotification(app *gtk.Application, event downloadmanager.DownloadEvent) {

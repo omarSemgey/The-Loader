@@ -36,9 +36,9 @@ func matchesFilter(name, state string) bool {
 	return false
 }
 
-// Linux has no visible title bar; macOS keeps one for its window buttons.
+// Linux has no visible title bar; macOS and Windows keep one for their window buttons.
 func buildTitlebar() gtk.Widgetter {
-	if runtime.GOOS == "darwin" {
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		return gtk.NewHeaderBar()
 	}
 

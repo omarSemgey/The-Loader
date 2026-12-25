@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/omarSemgey/The-Loader/internal/paths"
@@ -31,11 +30,10 @@ func Acquire() (*os.File, error) {
 		return nil, fmt.Errorf("open instance lock: %w", err)
 	}
 
-	err = syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-	if err != nil {
+	if err := lockFile(file); err != nil {
 		file.Close()
 
-		if err == syscall.EWOULDBLOCK || err == syscall.EAGAIN {
+		if errors.Is(err, ErrAlreadyRunning) {
 			return nil, ErrAlreadyRunning
 		}
 
@@ -99,7 +97,7 @@ func StartServer(
 		return nil, fmt.Errorf("listen on instance socket: %w", err)
 	}
 
-	if err := os.Chmod(path, 0600); err != nil {
+	if err := restrictSocket(path); err != nil {
 		listener.Close()
 		return nil, err
 	}

@@ -74,6 +74,14 @@ func logDirectory() (string, error) {
 		stateHome = filepath.Join(home, ".local", "state")
 	}
 
+	if runtime.GOOS == "windows" {
+		local, err := os.UserCacheDir() // %LOCALAPPDATA%
+		if err != nil {
+			return "", fmt.Errorf("find local app data: %w", err)
+		}
+		stateHome = local
+	}
+
 	return filepath.Join(stateHome, "the-loader"), nil
 }
 

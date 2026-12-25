@@ -48,6 +48,7 @@ func addStylesheet(display *gdk.Display, css string, priority uint) {
 // themeColorsPath returns where the user's color file is read from:
 //
 //	Linux: $XDG_DATA_HOME/the-loader/the-loader.css (default ~/.local/share/...)
+//	Windows: %LOCALAPPDATA%\the-loader\the-loader.css
 //	macOS: ~/Library/Application Support/the-loader/the-loader.css
 func themeColorsPath() (string, error) {
 	if runtime.GOOS == "darwin" {
@@ -69,6 +70,14 @@ func themeColorsPath() (string, error) {
 		}
 
 		dataDir = filepath.Join(home, ".local", "share")
+	}
+
+	if runtime.GOOS == "windows" {
+		local, err := os.UserCacheDir() // %LOCALAPPDATA%
+		if err != nil {
+			return "", err
+		}
+		dataDir = local
 	}
 
 	return filepath.Join(dataDir, "the-loader", "the-loader.css"), nil

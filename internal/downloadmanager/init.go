@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/omarSemgey/The-Loader/internal/configmanager"
@@ -121,6 +122,14 @@ func initDB() (*database.Store, error) {
 		}
 
 		dataHome = filepath.Join(home, ".local", "share")
+	}
+
+	if runtime.GOOS == "windows" {
+		local, err := os.UserCacheDir() // %LOCALAPPDATA%
+		if err != nil {
+			return nil, fmt.Errorf("find local app data: %w", err)
+		}
+		dataHome = local
 	}
 
 	dataDirectory := filepath.Join(dataHome, "the-loader")

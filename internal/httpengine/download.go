@@ -50,7 +50,7 @@ func (d *Engine) StartDownload(info RequestInfo) (int64, error) {
 		return 0, fmt.Errorf("create download directory: %w", err)
 	}
 
-	name := downloadMetadata.name
+	name := safeFileName(downloadMetadata.name)
 	filePath := filepath.Join(d.config.DownloadDirectory, name)
 
 	exists, err := fileExists(filePath)
