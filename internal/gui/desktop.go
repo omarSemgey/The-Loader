@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"log/slog"
-	"os"
 	"os/exec"
 	"runtime"
 
@@ -83,7 +82,7 @@ func showDownloadNotification(app *gtk.Application, event downloadmanager.Downlo
 }
 
 func showFileConflictNotification(app *gtk.Application, fileName string) {
-    sendNotification(app, "file-conflict", "File already exists", fileName+" already exists in your download directory.")
+	sendNotification(app, "file-conflict", "File already exists", fileName+" already exists in your download directory.")
 }
 
 func sendNotification(app *gtk.Application, id, title, body string) {
