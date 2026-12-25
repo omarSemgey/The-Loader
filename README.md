@@ -206,7 +206,7 @@ Browser extensions are distributed separately through [GitHub Releases](https://
 
 1. Download `the-loader-chrome.zip` from the latest release.
 2. Extract the ZIP to a permanent directory. Do not delete or move this directory afterward.
-3. Open `chrome://extensions` or `chrome://extensions` in Chromium.
+3. Open `chrome://extensions`
 4. Enable **Developer mode**.
 5. Select **Load unpacked** and choose the extracted extension directory.
 
