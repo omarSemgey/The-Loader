@@ -2,53 +2,14 @@ package gui
 
 import (
 	"fmt"
-	"image"
 	"log/slog"
 	"os/exec"
 	"runtime"
 
-	"deedles.dev/tray"
-	"github.com/diamondburned/gotk4/pkg/core/glib"
 	"github.com/diamondburned/gotk4/pkg/gio/v2"
 	"github.com/diamondburned/gotk4/pkg/gtk/v4"
 	"github.com/omarSemgey/The-Loader/internal/downloadmanager"
 )
-
-func newTray(icon image.Image, w *mainWindow, quit func()) *tray.Item {
-	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
-		return nil
-	}
-	item, err := tray.New(
-		tray.ItemID("the-loader"),
-		tray.ItemTitle("The Loader"),
-		tray.ItemIconPixmap(icon),
-		tray.ItemHandler(tray.ActivateHandler(func(_, _ int) error {
-			glib.IdleAdd(func() bool {
-				w.window.Present()
-				w.urlEntry.GrabFocus()
-				return false
-			})
-			return nil
-		})),
-	)
-	if err != nil {
-		slog.Error("Could not create tray icon", "err", err)
-		return nil
-	}
-
-	_, err = item.Menu().AddChild(
-		tray.MenuItemLabel("Quit"),
-		tray.MenuItemHandler(tray.ClickedHandler(func(_ any, _ uint32) error {
-			onUI(quit)
-			return nil
-		})),
-	)
-	if err != nil {
-		slog.Error("Could not create tray menu", "err", err)
-	}
-
-	return item
-}
 
 func showDownloadNotification(app *gtk.Application, event downloadmanager.DownloadEvent) {
 	fileName := event.FileName
@@ -82,7 +43,7 @@ func showDownloadNotification(app *gtk.Application, event downloadmanager.Downlo
 }
 
 func showFileConflictNotification(app *gtk.Application, fileName string) {
-	sendNotification(app, "file-conflict", "File already exists", fileName+" already exists in your download directory.")
+    sendNotification(app, "file-conflict", "File already exists", fileName+" already exists in your download directory.")
 }
 
 func sendNotification(app *gtk.Application, id, title, body string) {

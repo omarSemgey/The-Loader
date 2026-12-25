@@ -14,7 +14,8 @@ SetupIconFile=..\..\windows-root\the-loader.ico
 UninstallDisplayIcon={app}\the-loader.ico
 Compression=lzma2
 SolidCompression=yes
-CloseApplications=yes
+; "force" because closing the window only hides it in the tray
+CloseApplications=force
 ChangesAssociations=yes
 
 [Files]
@@ -36,6 +37,9 @@ Root: HKCU; Subkey: "Software\Chromium\NativeMessagingHosts\the_loader"; ValueTy
 Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueData: "URL:Magnet link"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: string; ValueData: """{app}\bin\the-loader.exe"" ""%1"""
+
+[UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM the-loader.exe"; Flags: runhidden; RunOnceId: "StopTheLoader"
 
 [Run]
 Filename: "{app}\bin\the-loader.exe"; Description: "Open The Loader"; Flags: nowait postinstall skipifsilent

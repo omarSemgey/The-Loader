@@ -32,7 +32,7 @@ Built with Go and GTK4.
 
 ### Desktop Experience
 - **Native GTK4 interface:** Monitor progress, speed, and ETA.
-- **System tray (Linux):** Hide the window without stopping downloads.
+- **System tray (Linux and Windows):** Hide the window without stopping downloads.
 - **Desktop notifications:** Get notified when downloads are added, completed, or fail.
 - **Single instance:** Reopening the application focuses the existing window.
 - **Matugen theming:** Automatically adapt the interface to your desktop colors.
@@ -194,6 +194,8 @@ The installer includes the GTK runtime, registers the native messaging host for 
 
 **Notes:**
 - The installer is not code signed, so SmartScreen may warn you. Select **More info**, then **Run anyway**.
+- Closing the window keeps The Loader running in the system tray. Right-click the tray icon to quit.
+- `.torrent` files are not associated with the app. Drag them onto the window instead.
 
 ### From source
 
@@ -237,7 +239,7 @@ Platform packages register the native messaging host automatically:
 
 For manual installations, register a native messaging manifest pointing to the `the-loader-native-host` executable. The manifest must allow the corresponding browser extension ID.
 
-Once the extension and native host are installed, keep The Loader running (on Linux it can stay in the system tray). Browser downloads will be handed over automatically.
+Once the extension and native host are installed, keep The Loader running (on Linux and Windows it can stay in the system tray). Browser downloads will be handed over automatically.
 
 ## Usage
 

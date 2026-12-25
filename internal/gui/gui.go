@@ -124,6 +124,6 @@ func Run(startMinimized bool, ctx context.Context, dependencies Dependencies) {
 	app.Run([]string{os.Args[0]})
 
 	if win != nil && win.trayItem != nil {
-		win.trayItem.Close()
+		win.trayItem.close()
 	}
 }
