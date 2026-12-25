@@ -195,7 +195,6 @@ The installer includes the GTK runtime, registers the native messaging host for 
 **Notes:**
 - The installer is not code signed, so SmartScreen may warn you. Select **More info**, then **Run anyway**.
 - There is no system tray icon yet. Closing the window quits the app and stops downloads, so minimize it to keep them running.
-- `.torrent` files are not associated with the app. Drag them onto the window instead.
 
 ### From source
 
