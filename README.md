@@ -206,40 +206,50 @@ cd The-Loader
 go build -o the-loader ./cmd/the-loader
 go build -o the-loader-native-host ./cmd/the-loader-native-host
 ```
-
 ## Browser Setup
 
-Browser extensions are distributed separately through [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest). Install the appropriate extension for your browser.
+Browser extensions are distributed separately from the desktop application.
+
+- **Firefox:** Available through [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/the-loader/). A standalone `.xpi` is also available on [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest).
+- **Chrome and Chromium:** Available on [GitHub Releases](https://github.com/omarSemgey/The-Loader/releases/latest).
 
 ### Firefox
 
-1. Download `the-loader-firefox.xpi` from the latest release.
+**Recommended installation:**
+
+Install The-Loader directly from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/the-loader/).
+
+Firefox handles installation and future extension updates automatically.
+
+**Manual installation:**
+
+1. Download `the-loader-firefox.xpi` from the latest [GitHub Release](https://github.com/omarSemgey/The-Loader/releases/latest).
 2. Open `about:addons` in Firefox.
 3. Open the extensions menu and select **Install Add-on From File**.
 4. Select the downloaded XPI.
 
 ### Chrome and Chromium
 
-1. Download `the-loader-chrome.zip` from the latest release.
+1. Download `the-loader-chrome.zip` from the latest [GitHub Release](https://github.com/omarSemgey/The-Loader/releases/latest).
 2. Extract the ZIP to a permanent directory. Do not delete or move this directory afterward.
-3. Open `chrome://extensions`
+3. Open `chrome://extensions`.
 4. Enable **Developer mode**.
 5. Select **Load unpacked** and choose the extracted extension directory.
 
 ### Native Messaging Host
 
-The native messaging host allows the browser extension to communicate with The Loader.
+The native messaging host allows the browser extension to communicate with The-Loader.
 
 Platform packages register the native messaging host automatically:
 
 - **NixOS:** Import the provided NixOS module.
 - **Arch Linux:** Installed by the package.
-- **macOS:** Registered when The Loader starts.
+- **macOS:** Registered when The-Loader starts.
 - **Windows:** Registered by the installer.
 
 For manual installations, register a native messaging manifest pointing to the `the-loader-native-host` executable. The manifest must allow the corresponding browser extension ID.
 
-Once the extension and native host are installed, keep The Loader running (on Linux and Windows it can stay in the system tray). Browser downloads will be handed over automatically.
+Once the extension and native host are installed, keep The-Loader running (on Linux and Windows it can stay in the system tray). Browser downloads will be handed over automatically.
 
 ## Usage
 
