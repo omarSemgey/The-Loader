@@ -84,7 +84,7 @@ function consumeRecentRequest(url, cookieStoreId) {
     );
 
     if (index === -1) {
-        index = 0;
+        return null;
     }
 
     const [request] = requests.splice(index, 1);

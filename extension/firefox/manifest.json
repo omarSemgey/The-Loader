@@ -5,15 +5,26 @@
     "description": "Send browser downloads to The-Loader",
     "browser_specific_settings": {
         "gecko": {
-            "id": "the-loader@example.local"
+            "id": "the-loader@example.local",
+            "strict_min_version": "140.0",
+            "data_collection_permissions": {
+                "required": [
+                    "authenticationInfo",
+                    "browsingActivity",
+                    "websiteContent",
+                    "websiteActivity"
+                ],
+                "optional": [
+                    "technicalAndInteraction"
+                ]
+         }
         }
     },
     "permissions": [
         "downloads",
         "nativeMessaging",
         "cookies",
-        "webRequest",
-        "storage"
+        "webRequest"
     ],
     "host_permissions": [
         "http://*/*",
