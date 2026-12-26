@@ -13,7 +13,6 @@ type windowsTray struct{ tray *wintray.Tray }
 
 func (t windowsTray) close() { t.tray.Close() }
 
-// The icon comes from the .ico the installer puts next to the bin folder, so the image is unused.
 func newTray(_ image.Image, w *mainWindow, quit func()) trayHandle {
 	iconPath := ""
 	if executable, err := os.Executable(); err == nil {

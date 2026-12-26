@@ -141,8 +141,6 @@ func TestRemoveLoadedTorrent(t *testing.T) {
 		t.Error("torrent hash was not removed from cache")
 	}
 
-	// Remove only unloads the torrent from the client.
-	// The database record is intentionally preserved.
 	if _, err := engine.db.GetTorrent(id); err != nil {
 		t.Errorf("database record should still exist: %v", err)
 	}
@@ -157,7 +155,6 @@ func TestRemoveTorrentNotLoaded(t *testing.T) {
 		State:    database.Queued,
 	})
 
-	// Populate the hash cache first.
 	if _, err := engine.getInfoHash(id); err != nil {
 		t.Fatalf("getInfoHash failed: %v", err)
 	}

@@ -21,7 +21,6 @@ const (
 	refreshInterval = 500 * time.Millisecond
 )
 
-// trayHandle is the platform's tray icon; it is nil where there is none.
 type trayHandle interface{ close() }
 
 type mainWindow struct {
@@ -50,7 +49,8 @@ type mainWindow struct {
 	speedValue   *gtk.Label
 	speedCaption *gtk.Label
 	history      []int64
-	bars         []*gtk.Box
+	speedGraph   *gtk.DrawingArea
+	graphScale   float64
 	emptyTitle   *gtk.Label
 	emptyHint    *gtk.Label
 

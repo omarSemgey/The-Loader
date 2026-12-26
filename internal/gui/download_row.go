@@ -101,7 +101,6 @@ func (r *downloadRow) build() {
 	column.Append(r.progress)
 	column.Append(details)
 
-	// Fixed slot, so rows stay aligned when the button is hidden.
 	slot := gtk.NewBox(gtk.OrientationHorizontal, 0)
 	slot.SetSizeRequest(36, -1)
 	slot.SetVAlign(gtk.AlignCenter)

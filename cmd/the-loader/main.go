@@ -25,7 +25,6 @@ func main() {
 	startMinimized := flag.Bool("minimized", false, "Start minimized to the system tray")
 	flag.Parse()
 
-	// Capture the URI or other argument passed by the desktop entry.
 	request := ""
 	if args := flag.Args(); len(args) > 0 {
 		request = args[0]

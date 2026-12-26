@@ -28,7 +28,6 @@ func applyTheme() {
 		return
 	}
 
-	// GTK_THEME would override the theme set below
 	os.Unsetenv("GTK_THEME")
 
 	settings := gtk.SettingsGetForDisplay(display)
@@ -45,11 +44,6 @@ func addStylesheet(display *gdk.Display, css string, priority uint) {
 	gtk.StyleContextAddProviderForDisplay(display, provider, priority)
 }
 
-// themeColorsPath returns where the user's color file is read from:
-//
-//	Linux: $XDG_DATA_HOME/the-loader/the-loader.css (default ~/.local/share/...)
-//	Windows: %LOCALAPPDATA%\the-loader\the-loader.css
-//	macOS: ~/Library/Application Support/the-loader/the-loader.css
 func themeColorsPath() (string, error) {
 	if runtime.GOOS == "darwin" {
 		dir, err := os.UserConfigDir() // ~/Library/Application Support on macOS
@@ -62,7 +56,6 @@ func themeColorsPath() (string, error) {
 
 	dataDir := os.Getenv("XDG_DATA_HOME")
 
-	// The XDG spec says relative paths must be ignored
 	if !filepath.IsAbs(dataDir) {
 		home, err := os.UserHomeDir()
 		if err != nil {

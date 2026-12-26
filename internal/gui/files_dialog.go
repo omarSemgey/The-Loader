@@ -203,7 +203,6 @@ func setLeaves(node *fileNode, active bool) {
 	}
 }
 
-// syncNode recomputes every folder checkbox from its leaves
 func syncNode(node *fileNode) (selected, total int) {
 	if !node.isDir {
 		if node.check.Active() {

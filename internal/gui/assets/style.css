@@ -1,13 +1,4 @@
-/*
- * The Loader: application stylesheet.
- *
- * Only references named colors (defined by Matugen's colors.css, with
- * fallback.css underneath), so it re-themes live when the colors change.
- * Surfaces follow the Material 3 tonal scale:
- *   window < surface_container < surface_container_high < surface_container_highest
- */
 
-/* ---------- Base ---------- */
 
 window {
 	background-color: @window_bg_color;
@@ -52,7 +43,6 @@ headerbar {
     color: @accent_color;
 }
 
-/* ---------- Buttons ---------- */
 
 button.primary-action,
 button.tonal-action,
@@ -120,7 +110,6 @@ button.danger-action:disabled {
 	opacity: 0.45;
 }
 
-/* Round, flat buttons that only contain an icon */
 button.icon-button {
     min-width: 32px;
     min-height: 32px;
@@ -145,7 +134,6 @@ headerbar button.icon-button image {
     -gtk-icon-size: 24px;
 }
 
-/* Speed profile switcher in the header bar */
 
 
 
@@ -153,7 +141,6 @@ button.profile-button:hover {
 	background-color: mix(@surface_container_high, @window_fg_color, 0.10);
 }
 
-/* ---------- Inputs ---------- */
 
 .input-card {
 	padding: 8px 8px 8px 18px;
@@ -194,7 +181,6 @@ entry.field:focus-within {
 	border-color: @accent_color;
 }
 
-/* ---------- Status banner ---------- */
 
 .status-banner {
     padding: 12px 20px;
@@ -211,7 +197,6 @@ entry.field:focus-within {
 	color: @on_error_container;
 }
 
-/* ---------- Downloads ---------- */
 
 .download-list {
 	background: none;
@@ -285,7 +270,6 @@ entry.field:focus-within {
 	background-color: @outline;
 }
 
-/* One block per state: chip + bar colors. Unknown states keep the neutral look above. */
 .download-card.state-downloading .state-chip {
 	background-color: @primary_container;
 	color: @on_primary_container;
@@ -323,7 +307,6 @@ entry.field:focus-within {
 	background-color: @error;
 }
 
-/* ---------- Empty state ---------- */
 
 .empty-state {
 	padding: 48px 16px;
@@ -340,7 +323,6 @@ entry.field:focus-within {
 	color: @window_fg_color;
 }
 
-/* ---------- Popovers and menus ---------- */
 
 popover > contents {
 	padding: 6px;
@@ -395,7 +377,6 @@ button.menu-item.destructive:hover {
     border-color: alpha(@error, 0.75);
 }
 
-/* ---------- Settings ---------- */
 
 .settings-group {
 	border: 1px solid alpha(@outline_variant, 0.5);
@@ -421,7 +402,6 @@ button.menu-item.destructive:hover {
 	color: @on_surface_variant;
 }
 
-/* ---------- Scrollbars ---------- */
 
 scrollbar slider {
 	min-width: 6px;
@@ -438,7 +418,6 @@ scrollbar slider:hover {
     margin-top: 12px;
 }
 
-/* ---------- Header ---------- */
 
 headerbar {
     min-height: 64px;
@@ -522,7 +501,6 @@ headerbar {
 	font-feature-settings: "tnum";
 }
 
-/* ---------- Checkboxes and expanders ---------- */
 
 checkbutton {
 	min-width: 0;
@@ -573,7 +551,6 @@ title arrow:checked {
 	-gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
 }
 
-/* Text selection and tooltips: the "Empty" theme styles neither */
 selection {
 	background-color: alpha(@accent_bg_color, 0.35);
 	color: @window_fg_color;
@@ -587,7 +564,6 @@ tooltip {
 	color: @popover_fg_color;
 }
 
-/* Titles and header */
 .section-title,
 .header-title {
 	color: @accent_color;
@@ -611,7 +587,6 @@ button.icon-button:active {
 	background-color: alpha(@accent_bg_color, 0.24);
 }
 
-/* Cards */
 .download-card,
 .settings-group {
 	background-color: @card_bg_color;
@@ -644,7 +619,6 @@ button.icon-button:active {
 	opacity: 0.8;
 }
 
-/* File list in the torrent dialog (needs the "view" class) */
 scrolledwindow.view {
 	border: 1px solid alpha(@outline_variant, 0.5);
 	border-radius: 12px;
@@ -656,7 +630,6 @@ scrolledwindow.view > viewport > box {
 	padding: 8px;
 }
 
-/* Menus */
 button.menu-item:hover {
 	background-color: alpha(@accent_bg_color, 0.14);
 }
@@ -665,7 +638,6 @@ button.menu-item:active {
 	background-color: alpha(@accent_bg_color, 0.24);
 }
 
-/* Destructive actions */
 button.danger-action,
 button.menu-item.destructive {
 	color: @destructive_color;
@@ -683,7 +655,6 @@ button.menu-item.destructive:active {
 	background-color: alpha(@destructive_bg_color, 0.22);
 }
 
-/* ---------- Sidebar layout ---------- */
 
 .sidebar { padding: 18px 12px 12px 12px; background-color: @surface_container; }
 .brand { padding: 0 10px 18px 10px; font-size: 17px; font-weight: 700; color: @accent_color; }
@@ -696,12 +667,11 @@ button.profile-button { margin: 8px 0; }
 .speed-panel { padding: 14px 18px; border-radius: 14px; background-color: @surface_container; }
 .speed-value { margin-bottom: 5px; font-size: 20px; font-weight: 700; font-feature-settings: "tnum"; }
 .speed-caption { font-size: 11px; color: @on_surface_variant; }
-.speed-bar { border-radius: 2px; background-color: alpha(@accent_bg_color, 0.75); }
+.speed-graph { color: @accent_color; }
 
 .file-tile { min-width: 20px; min-height: 20px; padding: 11px; border-radius: 999px; background-color: @surface_container_highest; }
 .download-percent { font-weight: 700; font-feature-settings: "tnum"; }
 
-/* ---------- Settings tabs and tiles ---------- */
 
 stackswitcher button { min-height: 0; margin-right: 6px; padding: 9px 16px; border: none; border-radius: 10px; box-shadow: none; background: none; color: @on_surface_variant; font-weight: 600; }
 stackswitcher button:hover { background-color: @surface_container_high; color: @window_fg_color; }

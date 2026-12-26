@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# This script lives in packaging/scripts/, so the repository root is two levels up.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
@@ -48,14 +47,11 @@ mkdir -p "$MACOS" "$HELPERS" "$FRAMEWORKS" "$RESOURCES" "$GTK_RESOURCES"
 export CGO_ENABLED=1
 export PKG_CONFIG_PATH="$GTK_PREFIX/lib/pkgconfig:$BREW_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 
-# Build the GUI against Homebrew's native macOS Quartz GTK backend.
 go build -trimpath -o "$MACOS/the-loader-bin" ./cmd/the-loader
 
-# The native host has no GTK dependency; keep it self-contained.
 CGO_ENABLED=0 go build -trimpath -o "$HELPERS/the-loader-native-host" ./cmd/the-loader-native-host
 chmod 755 "$MACOS/the-loader-bin" "$HELPERS/the-loader-native-host"
 
-# Build the macOS application icon.
 sips -s format icns assets/app-icon.png --out "$RESOURCES/AppIcon.icns" >/dev/null
 
 cat > "$CONTENTS/Info.plist" <<PLIST
@@ -95,7 +91,6 @@ cat > "$CONTENTS/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Bundle GTK's runtime data. Dynamic libraries are copied and rewritten below.
 copy_dir() {
   local source="$1"
   local destination="$2"
@@ -112,14 +107,12 @@ copy_dir "$GTK_PREFIX/share/themes/Adwaita" "$GTK_RESOURCES/share/themes/Adwaita
 copy_dir "$FONTCONFIG_PREFIX/etc/fonts" "$GTK_RESOURCES/etc/fonts"
 copy_dir "$PANGO_PREFIX/etc/pango" "$GTK_RESOURCES/etc/pango"
 
-# GTK loads image loaders and GIO modules dynamically, so preserve their layout.
 PLUGIN_BINARIES=()
 copy_modules() {
   local source_root="$1"
   local destination_root="$2"
   [[ -d "$source_root" ]] || return 0
 
-  # Resolve Homebrew's opt symlink; find does not recurse through a symlink root.
   source_root="$(cd "$source_root" && pwd -P)"
   while IFS= read -r -d '' source_file; do
     local relative_path="${source_file#"$source_root/"}"
@@ -169,8 +162,6 @@ dylibbundler \
   -p '@executable_path/../Frameworks/' \
   "${SEARCH_ARGS[@]}"
 
-# The launcher updates user-level native messaging manifests at every start.
-# This keeps paths valid if the user moves The Loader.app after installation.
 cat > "$MACOS/the-loader" <<'LAUNCHER'
 #!/bin/bash
 set -euo pipefail
@@ -247,7 +238,6 @@ exec "$CONTENTS/MacOS/the-loader-bin" "$@"
 LAUNCHER
 chmod 755 "$MACOS/the-loader"
 
-# The browser extensions are deliberately not included in the DMG.
 mkdir -p "$ROOT/dmg-root"
 ditto "$APP" "$ROOT/dmg-root/The Loader.app"
 ln -s /Applications "$ROOT/dmg-root/Applications"
@@ -267,11 +257,9 @@ The first launch may require Control-click > Open because this build is not
 Developer ID signed or notarized.
 README
 
-# Ad-hoc signing is not Developer ID signing or notarization.
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
 
-# Fail if a Homebrew absolute path remains in a linked dependency.
 while IFS= read -r -d '' binary; do
   if file "$binary" | grep -q 'Mach-O'; then
     if otool -L "$binary" | grep -F "$BREW_PREFIX/" >/dev/null; then

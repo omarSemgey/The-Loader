@@ -8,7 +8,6 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// RestartEnv is set on the process started by "Restart", so it waits for the old one to exit.
 const RestartEnv = "THE_LOADER_RESTART"
 
 func lockFile(file *os.File) error {
@@ -30,5 +29,4 @@ func lockFile(file *os.File) error {
 	}
 }
 
-// The socket lives in the user's own AppData folder, which other users cannot read.
 func restrictSocket(string) error { return nil }

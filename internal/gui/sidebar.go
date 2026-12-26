@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"slices"
 	"strings"
@@ -36,7 +37,6 @@ func matchesFilter(name, state string) bool {
 	return false
 }
 
-// Linux has no visible title bar; macOS and Windows keep one for their window buttons.
 func buildTitlebar() gtk.Widgetter {
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		return gtk.NewHeaderBar()
@@ -149,20 +149,11 @@ func (w *mainWindow) buildSpeedPanel() *gtk.Box {
 	text.Append(w.speedValue)
 	text.Append(w.speedCaption)
 
-	graph := gtk.NewBox(gtk.OrientationHorizontal, 2)
-	graph.SetHomogeneous(true)
-	graph.SetHExpand(true)
-	graph.SetSizeRequest(-1, graphHeight)
-
 	w.history = make([]int64, graphSamples)
-	for range graphSamples {
-		bar := gtk.NewBox(gtk.OrientationVertical, 0)
-		bar.SetVAlign(gtk.AlignEnd)
-		bar.SetSizeRequest(2, 2)
-		bar.AddCSSClass("speed-bar")
-		w.bars = append(w.bars, bar)
-		graph.Append(bar)
-	}
+	w.graphScale = 1
+
+	graph := newSpeedGraph(w)
+	w.speedGraph = graph
 
 	panel := gtk.NewBox(gtk.OrientationHorizontal, 20)
 	panel.AddCSSClass("speed-panel")
@@ -192,10 +183,11 @@ func (w *mainWindow) updateOverview(downloads []DownloadInfo) {
 	}
 
 	w.history = append(w.history[1:], total)
-	peak := max(slices.Max(w.history), 1)
-	for i, speed := range w.history {
-		w.bars[i].SetSizeRequest(2, max(2, int(speed*graphHeight/peak)))
-	}
+
+	peak := float64(slices.Max(w.history))
+	w.graphScale = math.Max(1, math.Max(peak, w.graphScale*0.94))
+
+	w.speedGraph.QueueDraw()
 
 	for _, filter := range filters {
 		count := 0

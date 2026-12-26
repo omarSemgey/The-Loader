@@ -1,11 +1,5 @@
-/*
-* GTK Colors
-* Generated with Matugen
-*/
 
-/* ---- GTK / libadwaita names (also used by other GTK4 apps) ---- */
 
-/* primary, not primary_fixed_dim: fixed colors don't change between light and dark schemes */
 @define-color accent_color #ffffff;
 @define-color accent_bg_color #ffffff;
 @define-color accent_fg_color #1b1b1b;
@@ -27,19 +21,15 @@
 @define-color sidebar_border_color @window_bg_color;
 @define-color sidebar_backdrop_color @window_bg_color;
 
-/* ---- Material 3 roles used by The Loader ---- */
 
-/* Tonal surfaces: cards, hover states, inputs, progress troughs */
 @define-color surface_container #1f1f1f;
 @define-color surface_container_high #2a2a2a;
 @define-color surface_container_highest #353535;
 
-/* Muted text and borders */
 @define-color on_surface_variant #c6c6c6;
 @define-color outline #919191;
 @define-color outline_variant #474747;
 
-/* Download states: downloading / paused / completed / failed */
 @define-color primary_container #d4d4d4;
 @define-color on_primary_container #000000;
 @define-color secondary_container #474747;

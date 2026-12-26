@@ -146,7 +146,6 @@ func HandleRequest(
 	select {
 	case showRequests <- struct{}{}:
 	default:
-		// A show request is already queued.
 	}
 
 	return nil

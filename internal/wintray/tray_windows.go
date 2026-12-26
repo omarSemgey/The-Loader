@@ -1,4 +1,3 @@
-// Package wintray shows a notification area icon using the Win32 API directly.
 package wintray
 
 import (
@@ -96,7 +95,6 @@ type Tray struct {
 	done   chan struct{}
 }
 
-// Start adds the icon. onShow and onQuit are called from the tray's own thread.
 func Start(iconPath, tooltip string, onShow, onQuit func()) (*Tray, error) {
 	tray := &Tray{done: make(chan struct{})}
 	ready := make(chan error, 1)
@@ -110,14 +108,12 @@ func Start(iconPath, tooltip string, onShow, onQuit func()) (*Tray, error) {
 	return tray, nil
 }
 
-// Close removes the icon and waits for the tray thread to finish.
 func (t *Tray) Close() {
 	postMessage.Call(t.window, wmClose, 0, 0)
 	<-t.done
 }
 
 func (t *Tray) run(iconPath, tooltip string, onShow, onQuit func(), ready chan<- error) {
-	// A window and its message loop must stay on one OS thread.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	defer close(t.done)
@@ -126,7 +122,6 @@ func (t *Tray) run(iconPath, tooltip string, onShow, onQuit func(), ready chan<-
 	data.size = uint32(unsafe.Sizeof(data))
 	copy(data.tip[:len(data.tip)-1], windows.StringToUTF16(tooltip))
 
-	// Sent to every window when Explorer restarts, which drops all tray icons.
 	taskbarName, _ := windows.UTF16PtrFromString("TaskbarCreated")
 	taskbarCreated, _, _ := registerMessage.Call(uintptr(unsafe.Pointer(taskbarName)))
 
@@ -228,7 +223,6 @@ func showMenu(window uintptr, onShow, onQuit func()) {
 	var cursor point
 	getCursorPos.Call(uintptr(unsafe.Pointer(&cursor)))
 
-	// Without this the menu stays open when the user clicks elsewhere.
 	setForegroundWindow.Call(window)
 	choice, _, _ := trackPopupMenu.Call(menu, returnCommand|noNotify|rightButton, uintptr(cursor.x), uintptr(cursor.y), 0, window, 0)
 	postMessage.Call(window, wmNull, 0, 0)

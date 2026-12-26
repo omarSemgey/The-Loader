@@ -62,7 +62,6 @@
           install -m644 ${./internal/gui/assets/tray-icon.png} \
             $out/share/the-loader/tray-icon.png
 
-          # Firefox native messaging host.
           cat > $out/lib/mozilla/native-messaging-hosts/the_loader.json <<EOF
           {
             "name": "the_loader",
@@ -75,7 +74,6 @@
           }
           EOF
 
-          # Google Chrome native messaging host.
           cat > $out/etc/opt/chrome/native-messaging-hosts/the_loader.json <<EOF
           {
             "name": "the_loader",
@@ -88,7 +86,6 @@
           }
           EOF
 
-          # Chromium native messaging host.
           cat > $out/etc/chromium/native-messaging-hosts/the_loader.json <<EOF
           {
             "name": "the_loader",
@@ -132,8 +129,6 @@
         the-loader = the-loader;
       };
 
-      # Import this module in a NixOS configuration to register the native
-      # messaging host with Firefox, Google Chrome, and Chromium.
       nixosModules.default = { ... }: {
         programs.firefox.nativeMessagingHosts.packages = [ the-loader ];
 
