@@ -135,7 +135,7 @@ Prebuilt Arch Linux packages are available on [GitHub Releases](https://github.c
 3. Install it using Pacman:
 
 ```sh
-sudo pacman -U ./the-loader-*.pkg.tar.zst
+sudo pacman -U ./the-loader.pkg.tar.zst
 ```
 
 Launch The Loader from your application launcher or run:

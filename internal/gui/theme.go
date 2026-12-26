@@ -33,7 +33,7 @@ func applyTheme() {
 	settings := gtk.SettingsGetForDisplay(display)
 	settings.SetObjectProperty("gtk-theme-name", "Empty")
 
-	addStylesheet(display, fallbackCSS, gtk.STYLE_PROVIDER_PRIORITY_FALLBACK)
+	addStylesheet(display, fallbackCSS, gtk.STYLE_PROVIDER_PRIORITY_USER+1)
 	watchThemeColors(display)
 	addStylesheet(display, appCSS, gtk.STYLE_PROVIDER_PRIORITY_USER+2)
 }
